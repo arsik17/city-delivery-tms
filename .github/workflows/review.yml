@@ -53,7 +53,8 @@ jobs:
             --system-prompt "$(cat ../prompt.md)" --output-format json \
             < ../input.txt > ../result.json || true
           jq '{is_error, subtype, num_turns, total_cost_usd}' ../result.json
-          jq --exit-status '.is_error == false' ../result.json > /dev/null
+          jq --exit-status '.is_error == false' ../result.json > /dev/null \
+            || { jq --raw-output '.result' ../result.json; exit 1; }
           {
             echo "Reviewed commit: ${{ github.event.pull_request.head.sha }}"
             echo
