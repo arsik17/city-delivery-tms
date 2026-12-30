@@ -1,0 +1,25 @@
+[project]
+name = "city-delivery-tms"
+version = "0.1.0"
+description = "Сервис управления адресной доставкой по городу"
+requires-python = ">=3.13,<3.14"
+dependencies = [
+    "django~=5.2.0",
+    "gunicorn>=27.0,<28",
+    "psycopg[binary]>=3.3,<4",
+]
+
+[dependency-groups]
+dev = ["ruff>=0.17,<0.18"]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "DJ", "S"]
+
+[tool.ruff.lint.per-file-ignores]
+"delivery/tests/*" = ["S101", "S105", "S106"]
