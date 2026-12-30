@@ -24,14 +24,18 @@ jobs:
           persist-credentials: false
 
       - name: Collect rules, checklist and diff
-        # taken from the base branch, so a pull request cannot relax its own review;
-        # the file from the pull request is used only if the base has none
+        # rules come from the base branch, the pull request version is used only if the
+        # base has none. Changes to this workflow itself still need a human review
         run: |
           from_base() { git show "HEAD^1:$1" 2> /dev/null || cat "$1"; }
           {
             echo "<rules>"; from_base CLAUDE.md; echo "</rules>"
             echo "<checklist>"; from_base .github/review-checklist.md; echo "</checklist>"
-            echo "<diff>"; git diff HEAD^1 HEAD -- . ':!uv.lock'; echo "</diff>"
+            echo "<diff>"
+            echo "Changed files, uv.lock is listed but its content is left out:"
+            git diff --stat HEAD^1 HEAD
+            git diff HEAD^1 HEAD -- . ':!uv.lock'
+            echo "</diff>"
           } > "$RUNNER_TEMP/input.txt"
           from_base .github/review-prompt.md > "$RUNNER_TEMP/prompt.md"
 
@@ -50,7 +54,11 @@ jobs:
             < ../input.txt > ../result.json || true
           jq '{is_error, subtype, num_turns, total_cost_usd}' ../result.json
           jq --exit-status '.is_error == false' ../result.json > /dev/null
-          jq --raw-output '.result' ../result.json > ../review.md
+          {
+            echo "Reviewed commit: ${{ github.event.pull_request.head.sha }}"
+            echo
+            jq --raw-output '.result' ../result.json
+          } > ../review.md
 
       - name: Comment
         env:
