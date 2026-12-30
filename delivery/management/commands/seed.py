@@ -2,6 +2,7 @@ import os
 from datetime import timedelta
 from pathlib import Path
 
+from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 from django.utils import timezone
 
@@ -104,8 +105,8 @@ class Command(BaseCommand):
         self.fail(self.order("client1", "Захар Примеров", "ул. Несуществующая, 0"), "wrong_address")
 
         returned = self.order("client2", "Ирина Примерова", "ул. Учебная, 9")
-        for reason in ["not_home", "no_answer", "not_home"]:
-            self.fail(returned, reason)
+        for _ in range(settings.FAILED_ATTEMPTS_LIMIT):
+            self.fail(returned, "not_home")
 
         reassigned = self.order("client1", "Карим Примеров", "ул. Учебная, 10")
         self.start(reassigned)
