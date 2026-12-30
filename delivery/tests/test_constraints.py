@@ -1,5 +1,3 @@
-from datetime import timedelta
-
 from django.db import IntegrityError, connection, transaction
 from django.db.models import ProtectedError
 from django.test import TestCase
@@ -11,11 +9,11 @@ from delivery.models import (
     AuditLog,
     DeliveryAttempt,
     FailureReason,
-    Order,
     ProofOfDelivery,
     Role,
     User,
 )
+from delivery.tests.factories import create_order
 
 
 class ConstraintTests(TestCase):
@@ -31,22 +29,7 @@ class ConstraintTests(TestCase):
 
     @classmethod
     def create_order(cls, **changes):
-        now = timezone.now()
-        fields = {
-            "sender": cls.user,
-            "recipient_name": "Получатель",
-            "recipient_phone": "+77000000000",
-            "pickup_address": "Склад",
-            "delivery_address": "Дом",
-            "window_start": now,
-            "window_end": now + timedelta(hours=2),
-            "weight_kg": 1,
-            "length_cm": 10,
-            "width_cm": 10,
-            "height_cm": 10,
-            "confirmation_code": "1234",
-        }
-        return Order.objects.create(**(fields | changes))
+        return create_order(cls.user, **changes)
 
     @classmethod
     def create_attempt(cls, **changes):
