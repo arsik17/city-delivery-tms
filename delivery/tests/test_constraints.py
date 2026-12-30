@@ -139,7 +139,7 @@ class ConstraintTests(TestCase):
         self.assert_rejected("audit_event_valid", self.create_audit, event="burned")
 
     def test_audit_requires_reason(self):
-        for event in ["cancelled", "returned"]:
+        for event in ["cancelled", "returned", "code_waived"]:
             with self.subTest(event):
                 self.assert_rejected("audit_reason_required", self.create_audit, event=event)
 
