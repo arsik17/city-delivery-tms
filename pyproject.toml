@@ -20,6 +20,9 @@ line-length = 100
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "DJ", "S"]
+# __str__ is written only for models shown in forms
+ignore = ["DJ008"]
 
 [tool.ruff.lint.per-file-ignores]
 "delivery/tests/*" = ["S101", "S105", "S106"]
+"delivery/migrations/*" = ["E501"]
