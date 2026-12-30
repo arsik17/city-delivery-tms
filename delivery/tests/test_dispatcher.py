@@ -66,7 +66,8 @@ class AccessTests(DispatcherTestCase):
         response = self.client.get(reverse("orders"))
         self.assertRedirects(response, "/login/?next=/orders/")
         data = {"username": "dispatcher", "password": "secret"}
-        self.assertRedirects(self.client.post("/login/", data), "/orders/")
+        response = self.client.post("/login/", data, follow=True)
+        self.assertRedirects(response, "/orders/")
         self.client.post("/logout/")
         self.assertEqual(self.client.get(reverse("orders")).status_code, 302)
 

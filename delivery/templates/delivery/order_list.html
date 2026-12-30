@@ -16,7 +16,7 @@
   <button>{% include "delivery/_icon.html" with name="search" %}Найти</button>
   <a href="{% url 'orders' %}">Сбросить</a>
 </form>
-<div id="orders" data-live>
+<div id="orders" data-live data-list>
 {% if rows %}
 <p class="muted">Найдено {{ page.paginator.count }} из {{ counters.all }}{% if page.paginator.num_pages > 1 %}, на странице до {{ page.paginator.per_page }}{% endif %}</p>
 <div class="scroll">
@@ -47,13 +47,7 @@
   </tbody>
 </table>
 </div>
-{% if page.paginator.num_pages > 1 %}
-<nav class="pages" aria-label="Страницы">
-  {% if page.has_previous %}<a href="{% querystring page=page.previous_page_number %}">{% include "delivery/_icon.html" with name="back" %}Назад</a>{% endif %}
-  <span>Страница {{ page.number }} из {{ page.paginator.num_pages }}</span>
-  {% if page.has_next %}<a href="{% querystring page=page.next_page_number %}">Вперед{% include "delivery/_icon.html" with name="next" %}</a>{% endif %}
-</nav>
-{% endif %}
+{% include "delivery/_pages.html" %}
 {% else %}
 <p class="empty">Заявок с такими условиями нет.</p>
 {% endif %}

@@ -60,6 +60,11 @@ class Proof:
     longitude: Decimal | None = None
 
 
+def failure_scope(status):
+    """Before the cargo is taken it is the pickup that fails, later the delivery."""
+    return ReasonScope.DELIVERY if status == AttemptStatus.IN_TRANSIT else ReasonScope.PICKUP
+
+
 def change_attempt_status(user, attempt_id, to_status, reason=None, proof=None):
     """A courier moves their own attempt."""
     require(user, "attempt.perform")
@@ -79,8 +84,7 @@ def change_attempt_status(user, attempt_id, to_status, reason=None, proof=None):
         if to_status == AttemptStatus.DELIVERED:
             error = _check_proof(order, proof)
         elif to_status == AttemptStatus.FAILED:
-            on_the_way = attempt.status == AttemptStatus.IN_TRANSIT
-            _check_reason(reason, ReasonScope.DELIVERY if on_the_way else ReasonScope.PICKUP)
+            _check_reason(reason, failure_scope(attempt.status))
 
         if error is None:
             _set_attempt_status(user, order, attempt, to_status, reason)
