@@ -1,0 +1,83 @@
+{% extends "delivery/base.html" %}
+{% load static %}
+{% block title %}Заявка {{ order.number }}{% endblock %}
+{% block scripts %}<script src="{% static 'delivery/steps.js' %}" defer></script>{% if is_open %}<script src="{% static 'delivery/live.js' %}" defer></script>{% endif %}{% endblock %}
+{% block content %}
+{% url 'orders' as list_url %}{% include "delivery/_back.html" with url=list_url label="К списку заявок" to_list=True %}
+<div class="head" id="order-head" data-live>
+  <h1>Заявка {{ order.number }} <span class="status {{ order.status }}">{{ order.get_status_display }}</span></h1>
+  {% if is_open and not active and "order.edit" in capabilities %}<a class="button quiet" href="{% url 'order_edit' order.pk %}">{% include "delivery/_icon.html" with name="edit" %}Изменить адрес или окно</a>{% endif %}
+</div>
+<div class="columns">
+  <div>
+    <section class="panel" id="order-info" data-live>
+      <dl>
+        <dt>Куда</dt><dd>{{ order.delivery_address }}</dd>
+        <dt>Окно доставки</dt><dd>{{ order.window_start|date:"d.m.Y H:i" }} до {{ order.window_end|date:"d.m.Y H:i" }}</dd>
+        <dt>Получатель</dt><dd>{{ order.recipient_name }}, <a class="nowrap" href="tel:{{ order.recipient_phone|cut:" " }}">{{ order.recipient_phone }}</a></dd>
+        <dt>Откуда забрать</dt><dd>{{ order.pickup_address }}</dd>
+        <dt>Отправитель</dt><dd>{{ order.sender }}</dd>
+        <dt>Груз</dt><dd>{{ order.weight_kg }} кг, {{ order.length_cm }} x {{ order.width_cm }} x {{ order.height_cm }} см</dd>
+        {% if order.comment %}<dt>Комментарий</dt><dd>{{ order.comment|linebreaksbr }}</dd>{% endif %}
+      </dl>
+    </section>
+
+    <div id="attempts" data-live>
+    <h2>Попытки доставки</h2>
+    {% for attempt, steps, last in attempts %}
+    {% include "delivery/_attempt.html" %}
+    {% empty %}
+    <p class="empty">Курьер еще не назначен.</p>
+    {% endfor %}
+    </div>
+
+    <div id="audit" data-live>
+    <h2>Журнал заявки</h2>
+    <section class="panel">
+      <ol class="history">
+        {% for entry, changes in audit %}
+        <li><time>{{ entry.created_at|date:"d.m.Y H:i" }}</time><div>{{ entry.get_event_display|capfirst }}{% if entry.reason %}: {{ entry.reason }}{% endif %}
+          {% for label, old, new in changes %}<br>{{ label|capfirst }}: было «{{ old }}», стало «{{ new }}»{% endfor %}
+          <small>{{ entry.actor }}</small></div></li>
+        {% endfor %}
+      </ol>
+    </section>
+    </div>
+  </div>
+
+  {% if is_open %}
+  <aside id="order-actions" data-live data-version="{{ active.pk }}-{{ active.status }}-{{ order.code_failures }}-{{ audit|length }}">
+    {% if "attempt.assign" in capabilities %}
+    <form method="post" data-send action="{% url 'order_assign' order.pk %}" class="panel">
+      <h2>{% if active %}Сменить курьера{% else %}Назначить курьера{% endif %}</h2>
+      {% if has_cargo %}<p class="notice">Груз уже у курьера. Договоритесь, где он передаст его новому курьеру.</p>{% endif %}
+      {% csrf_token %}{% include "delivery/_fields.html" with form=assign_form %}
+      <button>{% include "delivery/_icon.html" with name="assigned" %}{% if active %}Сменить{% else %}Назначить{% endif %}</button>
+    </form>
+    {% endif %}
+    {% if "order.manage_code" in capabilities %}
+    <form method="post" data-send action="{% url 'order_code' order.pk %}" class="panel">
+      <h2>Код для получателя</h2>
+      <div class="code-line"><p class="code">{{ order.confirmation_code }}</p><button type="button" class="quiet copy" data-copy="{{ order.confirmation_code }}" aria-label="Скопировать код" title="Скопировать код">{% include "delivery/_icon.html" with name="copy" %}{% include "delivery/_icon.html" with name="accepted" %}</button><span class="copied" role="status"></span></div>
+      {% if code_locked %}<p class="problem">Код заблокирован после неверных вводов</p>
+      {% elif order.code_failures %}<p class="muted">Неверных вводов: {{ order.code_failures }}</p>{% endif %}
+      {% csrf_token %}<button type="button" class="quiet" data-dialog="new-code">{% include "delivery/_icon.html" with name="refresh" %}Выдать новый код</button>
+      <dialog id="new-code" aria-labelledby="new-code-title">
+        <h2 id="new-code-title">Выдать новый код?</h2>
+        <p>Код {{ order.confirmation_code }} сразу перестанет действовать. Новый нужно сообщить получателю.</p>
+        <div class="actions"><button>Выдать новый код</button><button type="button" class="quiet" data-close>Оставить прежний</button></div>
+      </dialog>
+    </form>
+    {% endif %}
+    {% if "order.cancel" in capabilities %}
+    <form method="post" data-send action="{% url 'order_cancel' order.pk %}" class="panel">
+      <h2>Отменить заявку</h2>
+      {% if has_cargo %}<p class="notice">Груз уже у курьера. Предупредите его, что груз нужно вернуть отправителю.</p>{% endif %}
+      {% csrf_token %}{% include "delivery/_fields.html" with form=cancel_form %}
+      <button class="danger">{% include "delivery/_icon.html" with name="failed" %}Отменить заявку</button>
+    </form>
+    {% endif %}
+  </aside>
+  {% endif %}
+</div>
+{% endblock %}

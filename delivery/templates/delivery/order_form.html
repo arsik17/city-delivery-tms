@@ -1,0 +1,40 @@
+{% extends "delivery/base.html" %}
+{% block title %}{% if order %}Заявка {{ order.number }}{% else %}Новая заявка{% endif %}{% endblock %}
+{% block content %}
+{% if order %}{% url 'order' order.pk as back_url %}{% include "delivery/_back.html" with url=back_url label="К заявке" %}
+{% else %}{% url 'orders' as back_url %}{% include "delivery/_back.html" with url=back_url label="К списку заявок" to_list=True %}{% endif %}
+<h1>{% if order %}Адрес и окно заявки {{ order.number }}{% else %}Новая заявка{% endif %}</h1>
+<form method="post" class="order-form" data-send>
+  {% csrf_token %}
+  {% if order %}
+  <section class="panel grid">{% include "delivery/_fields.html" %}{% include "delivery/_windows.html" %}</section>
+  {% else %}
+  <section class="panel grid">
+    <h2>Отправитель и получатель</h2>
+    {% include "delivery/_field.html" with field=form.sender %}
+    {% include "delivery/_field.html" with field=form.recipient_name %}
+    {% include "delivery/_field.html" with field=form.recipient_phone %}
+  </section>
+  <section class="panel grid">
+    <h2>Адреса и время</h2>
+    <div class="wide">{% include "delivery/_field.html" with field=form.pickup_address %}
+    {% include "delivery/_field.html" with field=form.delivery_address %}</div>
+    {% include "delivery/_field.html" with field=form.window_start %}
+    {% include "delivery/_field.html" with field=form.window_end %}
+    {% include "delivery/_windows.html" %}
+  </section>
+  <section class="panel grid">
+    <h2>Груз</h2>
+    <div class="cargo">{% include "delivery/_field.html" with field=form.weight_kg %}
+    <div class="chips"><button type="button" class="chip" data-fill="weight_kg=1">1 кг</button><button type="button" class="chip" data-fill="weight_kg=2">2 кг</button><button type="button" class="chip" data-fill="weight_kg=5">5 кг</button><button type="button" class="chip" data-fill="weight_kg=10">10 кг</button><button type="button" class="chip" data-fill="weight_kg=20">20 кг</button></div></div>
+    <div class="cargo"><div class="sizes">{% include "delivery/_field.html" with field=form.length_cm %}{% include "delivery/_field.html" with field=form.width_cm %}{% include "delivery/_field.html" with field=form.height_cm %}</div>
+    <div class="chips"><button type="button" class="chip" data-fill="length_cm=20&amp;width_cm=15&amp;height_cm=10">20 x 15 x 10 см</button><button type="button" class="chip" data-fill="length_cm=30&amp;width_cm=20&amp;height_cm=15">30 x 20 x 15 см</button><button type="button" class="chip" data-fill="length_cm=40&amp;width_cm=30&amp;height_cm=20">40 x 30 x 20 см</button><button type="button" class="chip" data-fill="length_cm=60&amp;width_cm=40&amp;height_cm=40">60 x 40 x 40 см</button></div></div>
+    {% include "delivery/_field.html" with field=form.comment %}
+  </section>
+  {% endif %}
+  <div class="actions">
+    <button>{% if order %}{% include "delivery/_icon.html" with name="accepted" %}Сохранить{% else %}{% include "delivery/_icon.html" with name="plus" %}Создать заявку{% endif %}</button>
+    <a href="{{ back_url }}" data-back{% if not order %}-to-list{% endif %}>Не сохранять</a>
+  </div>
+</form>
+{% endblock %}

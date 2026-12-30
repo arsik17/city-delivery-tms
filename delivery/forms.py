@@ -1,0 +1,138 @@
+from django import forms
+from django.core.exceptions import ValidationError
+from django.core.validators import MinValueValidator, RegexValidator
+
+from delivery.models import (
+    ACTIVE_ATTEMPT_STATUSES,
+    FailureReason,
+    Order,
+    OrderStatus,
+    ReasonScope,
+)
+from delivery.services.permissions import users_with
+
+
+def validate_year(value):
+    # dates at the edges of the calendar cannot be converted between time zones
+    if not 2000 <= value.year <= 2100:
+        raise ValidationError("Проверьте год")
+
+
+class DateTimeInput(forms.DateTimeInput):
+    input_type = "datetime-local"
+
+    def __init__(self):
+        super().__init__(format="%Y-%m-%dT%H:%M")
+
+
+class OrderEditForm(forms.ModelForm):
+    class Meta:
+        model = Order
+        fields = ["delivery_address", "window_start", "window_end"]
+        widgets = {"window_start": DateTimeInput, "window_end": DateTimeInput}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for name in ["window_start", "window_end"]:
+            self.fields[name].validators.append(validate_year)
+
+    def clean(self):
+        data = super().clean()
+        start, end = data.get("window_start"), data.get("window_end")
+        if start and end and end <= start:
+            self.add_error("window_end", "Конец окна должен быть позже начала")
+        return data
+
+
+class OrderCreateForm(OrderEditForm):
+    class Meta(OrderEditForm.Meta):
+        fields = [
+            "sender",
+            "recipient_name",
+            "recipient_phone",
+            "pickup_address",
+            "delivery_address",
+            "window_start",
+            "window_end",
+            "weight_kg",
+            "length_cm",
+            "width_cm",
+            "height_cm",
+            "comment",
+        ]
+        widgets = OrderEditForm.Meta.widgets | {"comment": forms.Textarea(attrs={"rows": 3})}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["sender"].queryset = users_with("order.view_own").filter(is_active=True)
+        self.fields["sender"].empty_label = "Выберите отправителя"
+        self.fields["recipient_phone"].validators.append(
+            RegexValidator(r"^\+?[0-9 ()-]{10,20}$", "Введите телефон, например +7 700 000 00 00")
+        )
+        for name, minimum in [
+            ("weight_kg", 0.01),
+            ("length_cm", 1),
+            ("width_cm", 1),
+            ("height_cm", 1),
+        ]:
+            self.fields[name].validators.append(
+                MinValueValidator(minimum, "Значение должно быть больше нуля")
+            )
+            self.fields[name].widget.attrs["min"] = minimum
+
+
+class OrderFilterForm(forms.Form):
+    search = forms.CharField(
+        label="Поиск",
+        required=False,
+        max_length=100,
+        widget=forms.TextInput(
+            attrs={"type": "search", "placeholder": "Номер заявки, телефон или имя получателя"}
+        ),
+    )
+    status = forms.ChoiceField(
+        label="Статус", required=False, choices=[("", "Все"), *OrderStatus.choices]
+    )
+    day = forms.DateField(
+        label="День доставки",
+        required=False,
+        validators=[validate_year],
+        widget=forms.DateInput(attrs={"type": "date"}),
+    )
+    courier = forms.ModelChoiceField(
+        label="Курьер", required=False, queryset=None, empty_label="Все"
+    )
+    problems = forms.BooleanField(label="Только проблемные", required=False)
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["courier"].queryset = users_with("attempt.perform")
+
+
+class AssignForm(forms.Form):
+    courier = forms.ModelChoiceField(label="Курьер", queryset=None, empty_label="Выберите курьера")
+    reason = forms.ModelChoiceField(
+        label="Причина замены",
+        queryset=FailureReason.objects.filter(applies_to=ReasonScope.WITHDRAWAL),
+        empty_label="Выберите причину",
+    )
+
+    def __init__(self, order, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        couriers = users_with("attempt.perform").filter(is_active=True)
+        active = order.attempts.filter(status__in=ACTIVE_ATTEMPT_STATUSES).first()
+        # a repeated request names the courier who is already assigned, it needs no reason
+        is_repeated = active and self.data.get("courier") == str(active.courier_id)
+        if active and not is_repeated:
+            couriers = couriers.exclude(pk=active.courier_id)
+        else:
+            del self.fields["reason"]
+        self.fields["courier"].queryset = couriers
+
+
+class CancelForm(forms.Form):
+    reason = forms.ModelChoiceField(
+        label="Причина отмены",
+        queryset=FailureReason.objects.filter(applies_to=ReasonScope.CANCELLATION),
+        empty_label="Выберите причину",
+    )

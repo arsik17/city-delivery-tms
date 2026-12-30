@@ -11,6 +11,9 @@ class OrderStatus(models.TextChoices):
     CANCELLED = "cancelled", "отменена"
 
 
+OPEN_ORDER_STATUSES = [OrderStatus.CREATED, OrderStatus.IN_PROGRESS]
+
+
 class AttemptStatus(models.TextChoices):
     ASSIGNED = "assigned", "назначена"
     ACCEPTED = "accepted", "принята"
