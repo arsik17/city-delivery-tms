@@ -12,16 +12,28 @@ Django 5.2, Postgres 17, серверные шаблоны.
 1. Создать `.env` со случайными значениями:
 
    ```bash
-   printf 'SECRET_KEY=%s\nPOSTGRES_PASSWORD=%s\n' "$(openssl rand -hex 32)" "$(openssl rand -hex 16)" > .env
+   printf 'SECRET_KEY=%s\nPOSTGRES_PASSWORD=%s\nSEED_PASSWORD=%s\n' "$(openssl rand -hex 32)" "$(openssl rand -hex 16)" "$(openssl rand -hex 6)" > .env
    ```
 
-   В Windows скопировать `.env.example` в `.env` и заполнить обе строки вручную.
+   В Windows скопировать `.env.example` в `.env` и заполнить все строки вручную.
 
 2. Запустить:
 
    ```bash
    docker compose up
    ```
+
+3. Заполнить демонстрационными данными, в другом терминале:
+
+   ```bash
+   docker compose exec web python manage.py seed
+   ```
+
+   Появятся пользователи `dispatcher`, `supervisor`, `admin`, `courier1`,
+   `courier2`, `client1`, `client2` и заявки во всех статусах. Пароль у всех один,
+   он в `.env` в строке `SEED_PASSWORD`. Все имена и адреса вымышленные. Если
+   заявки в базе уже есть, команда ничего не меняет. Если она прервалась на
+   середине, базу надо создать заново: `docker compose down -v`.
 
 Сервис откроется на http://localhost:8000. Миграции применяются при запуске.
 

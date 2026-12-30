@@ -18,6 +18,8 @@ delivery/
   services/
     transitions.py      единственное место смены статусов
     permissions.py      единственное место проверки прав
+    orders.py           создание заявки
+  management/commands/  демонстрационные данные
   views/                по модулю на роль
   templates/
   reports/              SQL отчетов, отдельные файлы с комментариями
