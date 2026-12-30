@@ -375,6 +375,13 @@ class OrderTests(DispatcherTestCase):
         self.assertEqual(entry.details["delivery_address"], ["Дом", "Новый дом"])
         self.assertContains(self.client.get(self.url("order")), "было «Дом», стало «Новый дом»")
 
+    def test_edited_window_is_logged_in_utc_and_shown_in_almaty_time(self):
+        self.client.post(self.url("order_edit"), EDIT | {"window_start": "2027-01-10T11:00"})
+        old, new = self.order.audit.get().details["window_start"]
+        self.assertTrue(old.endswith("+00:00"))
+        self.assertEqual(new, "2027-01-10T06:00:00+00:00")
+        self.assertContains(self.client.get(self.url("order")), "стало «10.01.2027 11:00»")
+
     def test_edit_without_changes_is_not_logged(self):
         self.client.post(self.url("order_edit"), EDIT)
         self.client.post(self.url("order_edit"), EDIT)
