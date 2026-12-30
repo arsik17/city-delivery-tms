@@ -99,6 +99,16 @@ class ConstraintTests(TestCase):
             "attempt_number_unique", self.create_attempt, number=1, status="failed"
         )
 
+    def test_cargo_is_returned_only_after_the_attempt_is_over(self):
+        for status in ["assigned", "in_transit", "delivered"]:
+            with self.subTest(status):
+                self.assert_rejected(
+                    "attempt_returned_only_when_over",
+                    DeliveryAttempt.objects.filter(pk=self.attempt.pk).update,
+                    status=status,
+                    cargo_returned_at=timezone.now(),
+                )
+
     def test_history_requires_reason(self):
         for status in ["failed", "withdrawn"]:
             with self.subTest(status):
