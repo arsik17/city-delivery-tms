@@ -1,7 +1,7 @@
 FROM python:3.13-slim AS base
 COPY --from=ghcr.io/astral-sh/uv:0.14.0 /uv /usr/local/bin/uv
 # окружение лежит вне /app, чтобы его не закрывала папка проекта с хоста
-ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 \
+ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 RUFF_CACHE_DIR=/tmp/ruff \
     UV_PROJECT_ENVIRONMENT=/opt/venv UV_PYTHON_DOWNLOADS=never UV_LINK_MODE=copy \
     PATH="/opt/venv/bin:$PATH"
 WORKDIR /app
