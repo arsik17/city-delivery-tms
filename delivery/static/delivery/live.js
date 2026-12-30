@@ -11,6 +11,7 @@ function report(text, lost) {
 }
 
 function isBeingFilled(part) {
+  if (part.querySelector("dialog[open]")) return true;
   return part.contains(document.activeElement) && document.activeElement.matches("input, select, textarea");
 }
 

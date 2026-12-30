@@ -58,7 +58,7 @@
     {% if "order.manage_code" in capabilities %}
     <form method="post" data-send action="{% url 'order_code' order.pk %}" class="panel">
       <h2>Код для получателя</h2>
-      <div class="code-line"><p class="code">{{ order.confirmation_code }}</p><button type="button" class="quiet copy" data-copy="{{ order.confirmation_code }}" aria-label="Скопировать код" title="Скопировать код">{% include "delivery/_icon.html" with name="copy" %}{% include "delivery/_icon.html" with name="accepted" %}</button><span class="copied" role="status"></span></div>
+      <div class="code-line"><p class="code">{{ order.confirmation_code }}</p>{% include "delivery/_copy.html" with value=order.confirmation_code label="Скопировать код" %}</div>
       {% if code_locked %}<p class="problem">Код заблокирован после неверных вводов</p>
       {% elif order.code_failures %}<p class="muted">Неверных вводов: {{ order.code_failures }}</p>{% endif %}
       {% csrf_token %}<button type="button" class="quiet" data-dialog="new-code">{% include "delivery/_icon.html" with name="refresh" %}Выдать новый код</button>

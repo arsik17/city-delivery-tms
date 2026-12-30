@@ -1,0 +1,27 @@
+{% extends "delivery/base.html" %}
+{% load static %}
+{% block title %}Вручение {{ order.number }}{% endblock %}
+{% block scripts %}<script src="{% static 'delivery/deliver.js' %}" defer></script>{% endblock %}
+{% block content %}
+<div class="phone">
+{% url 'task' task.pk as task_url %}{% include "delivery/_back.html" with url=task_url label="К заданию" %}
+<h1>Вручение <small>Заявка {{ order.number }}, {{ order.recipient_name }}</small></h1>
+<form method="post" enctype="multipart/form-data" data-send>
+  {% csrf_token %}
+  {% for error in form.non_field_errors %}<p class="message error">{{ error }}</p>{% endfor %}
+  {% if code_locked %}<p class="message error">Код заблокирован после неверных вводов. Попросите у диспетчера новый.</p>{% endif %}
+  <div class="code-field">{% include "delivery/_field.html" with field=form.code %}</div>
+  <div class="field{% if form.photo.errors %} invalid{% endif %}">
+    <div id="photo-block" data-keep>
+      <label class="shot" for="{{ form.photo.id_for_label }}">{% include "delivery/_icon.html" with name="camera" %}<span id="photo-text">Сделать фото</span></label>
+      <p class="muted">Груз у получателя или у открытой двери, чтобы был виден номер дома или квартиры</p>
+      {{ form.photo }}
+      <canvas id="preview" hidden role="img" aria-label="Выбранное фото"></canvas>
+    </div>
+    {% for error in form.photo.errors %}<p class="error">{{ error }}</p>{% endfor %}
+  </div>
+  <div id="place-block" data-keep>{{ form.latitude }}{{ form.longitude }}<p class="muted" id="place-text">Место не отмечено, вручить можно и без него</p></div>
+  <div class="bar"><button class="big">{% include "delivery/_icon.html" with name="delivered" %}Подтвердить вручение</button></div>
+</form>
+</div>
+{% endblock %}

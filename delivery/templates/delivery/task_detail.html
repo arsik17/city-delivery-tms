@@ -1,0 +1,48 @@
+{% extends "delivery/base.html" %}
+{% load static %}
+{% block title %}Задание {{ order.number }}{% endblock %}
+{% block scripts %}<script src="{% static 'delivery/live.js' %}" defer></script>{% endblock %}
+{% block content %}
+<div class="phone">
+{% url 'tasks' as list_url %}{% include "delivery/_back.html" with url=list_url label="К заданиям" to_list=True %}
+<div id="task" data-live data-version="{{ task.status }}">
+<div class="head"><div class="code-line"><h1>Заявка {{ order.number }}</h1>{% include "delivery/_copy.html" with value=order.number label="Скопировать номер" %}</div><span class="status {{ task.status }}">{{ task.get_status_display }}</span></div>
+<ol class="steps">{% for step in steps %}
+  <li class="step {{ step.state }}" data-item="{{ step.status }}-{{ step.state }}"><span class="step-body"><span class="dot"><svg aria-hidden="true"><use href="{% static 'delivery/icons.svg' %}#{{ step.status }}"/></svg></span>{{ step.label|capfirst }}{% if step.entry %}<small>{{ step.entry.changed_at|date:"H:i" }}</small>{% endif %}</span></li>{% endfor %}
+</ol>
+
+{% if is_active %}
+{% if task.status == "assigned" or task.status == "accepted" %}
+<section class="panel place"><h2>Забрать</h2><p>{{ order.pickup_address }}</p></section>
+{% endif %}
+<section class="panel place">
+  <h2>Доставить</h2>
+  <p>{{ order.delivery_address }}</p>
+  <p class="when">{{ order.window_start|date:"j E, H:i" }} до {{ order.window_end|date:"H:i" }}</p>
+</section>
+<section class="panel place">
+  <h2>Получатель</h2>
+  <p>{{ order.recipient_name }}</p>
+  <a class="button quiet call" href="tel:{{ order.recipient_phone|cut:" " }}">{% include "delivery/_icon.html" with name="phone" %}{{ order.recipient_phone }}</a>
+  {% if order.comment %}<p class="notice">{{ order.comment|linebreaksbr }}</p>{% endif %}
+</section>
+<p class="muted">{{ order.weight_kg }} кг, {{ order.length_cm }} x {{ order.width_cm }} x {{ order.height_cm }} см</p>
+<div class="bar">
+  {% for status, move in one_tap %}
+  <form method="post" data-send action="{% url 'task_move' task.pk %}">{% csrf_token %}<input type="hidden" name="status" value="{{ status }}">{% include "delivery/_confirm.html" with id="confirm-move" icon=status %}</form>
+  {% endfor %}
+  {% if can_deliver %}<a class="button big" href="{% url 'task_deliver' task.pk %}">{% include "delivery/_icon.html" with name="delivered" %}Вручить</a>{% endif %}
+  {% if can_fail %}<a class="button big danger" href="{% url 'task_fail' task.pk %}">{% if can_deliver %}Не удалось вручить{% else %}Груз не готов{% endif %}</a>{% endif %}
+</div>
+{% elif task.status == "delivered" %}
+<section class="panel place"><h2>Груз вручен</h2><p>{{ last.changed_at|date:"j E в H:i" }}</p></section>
+{% else %}
+<section class="panel place"><h2>{% if task.status == "failed" %}Не вручена{% else %}Задание снято{% endif %}, {{ last.changed_at|date:"j E в H:i" }}</h2><p>{{ last.reason }}</p></section>
+{% if had_cargo %}
+<section class="panel place"><h2>Верните груз</h2><p>{{ order.pickup_address }}</p>
+{% if task.status == "withdrawn" %}<p class="notice">Если груз забирает другой курьер, отдайте ему.</p>{% endif %}</section>
+{% endif %}
+{% endif %}
+</div>
+</div>
+{% endblock %}

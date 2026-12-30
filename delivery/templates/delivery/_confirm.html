@@ -1,0 +1,7 @@
+<button type="button" class="big" data-dialog="{{ id }}">{% include "delivery/_icon.html" with name=icon %}{{ move.label }}</button>
+<dialog id="{{ id }}" class="confirm" aria-labelledby="{{ id }}-title">
+  <h2 id="{{ id }}-title">{{ move.question }}</h2>
+  <p>Заявка <b>{{ order.number }}</b>. {{ move.hint }}</p>
+  <button class="big">{{ move.yes }}</button>
+  <button type="button" class="big quiet" data-close>Нет, вернуться</button>
+</dialog>

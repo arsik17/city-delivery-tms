@@ -1,11 +1,11 @@
 from django.contrib.auth.views import LoginView, LogoutView
 from django.urls import path
-from django.views.generic import RedirectView
 
-from delivery.views import dispatcher
+from delivery.views import courier, dispatcher
+from delivery.views.home import home
 
 urlpatterns = [
-    path("", RedirectView.as_view(pattern_name="orders")),
+    path("", home, name="home"),
     path(
         "login/",
         LoginView.as_view(template_name="delivery/login.html", redirect_authenticated_user=True),
@@ -22,4 +22,9 @@ urlpatterns = [
     path(
         "orders/<int:pk>/photo/<int:attempt_pk>/", dispatcher.delivery_photo, name="delivery_photo"
     ),
+    path("tasks/", courier.task_list, name="tasks"),
+    path("tasks/<int:pk>/", courier.task_detail, name="task"),
+    path("tasks/<int:pk>/move/", courier.task_move, name="task_move"),
+    path("tasks/<int:pk>/deliver/", courier.task_deliver, name="task_deliver"),
+    path("tasks/<int:pk>/fail/", courier.task_fail, name="task_fail"),
 ]

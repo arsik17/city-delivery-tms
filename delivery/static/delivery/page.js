@@ -2,7 +2,11 @@
 function errorText(field) {
   const { validity } = field;
   if (validity.badInput) return "Введите значение полностью";
-  if (validity.valueMissing) return field.matches("select") ? "Выберите значение из списка" : "Заполните это поле";
+  if (validity.valueMissing) {
+    const missing = { file: "Сделайте фото", radio: "Выберите причину", "select-one": "Выберите значение из списка" };
+    return missing[field.type] ?? "Заполните это поле";
+  }
+  if (validity.patternMismatch) return field.title;
   if (validity.rangeUnderflow) return `Значение должно быть не меньше ${field.min}`;
   if (validity.stepMismatch) return "Слишком много знаков после запятой";
   return "Проверьте значение";
@@ -36,7 +40,7 @@ document.addEventListener("input", (event) => clearError(event.target));
 if (!document.querySelector(".top")) sessionStorage.clear();
 
 // The link back opens the same list at the same place, like the browser's own button.
-if (document.getElementById("orders")) {
+if (document.querySelector("[data-list]")) {
   sessionStorage.setItem("list", location.search);
   if (sessionStorage.getItem("returning")) scrollTo(0, Number(sessionStorage.getItem("scroll")));
   addEventListener("pagehide", () => sessionStorage.setItem("scroll", scrollY));
@@ -68,6 +72,14 @@ document.addEventListener("click", (event) => {
   history.back();
 });
 
+// Switching a tab is not a step to come back to.
+document.addEventListener("click", (event) => {
+  const link = event.target.closest("[data-replace]");
+  if (!link || event.metaKey || event.ctrlKey) return;
+  event.preventDefault();
+  location.replace(link.href);
+});
+
 // The page kept by the browser may be out of date, for example after an edit.
 addEventListener("pageshow", (event) => {
   if (event.persisted) location.reload();
@@ -87,7 +99,12 @@ async function send(form) {
       return;
     }
     const page = new DOMParser().parseFromString(await response.text(), "text/html");
-    document.querySelector("main").replaceWith(page.querySelector("main"));
+    const next = page.querySelector("main");
+    // the server cannot send a chosen file back, so the old block stays on the page
+    for (const kept of document.querySelectorAll("[data-keep]")) {
+      next.querySelector(`#${kept.id}`)?.replaceWith(kept);
+    }
+    document.querySelector("main").replaceWith(next);
     scrollTo(0, 0);
   } catch (error) {
     console.error(error);
@@ -97,7 +114,8 @@ async function send(form) {
     text.className = "error send-error";
     text.setAttribute("role", "alert");
     text.textContent = "Нет ответа от сервера. Обновите страницу и проверьте, сохранилось ли действие.";
-    form.append(text);
+    // an open dialog covers the rest of the page
+    (form.querySelector("dialog[open]") ?? form).append(text);
   }
 }
 
@@ -167,7 +185,7 @@ document.addEventListener("click", async (event) => {
   const copied = await copy(button.dataset.copy);
   const answer = button.nextElementSibling;
   button.classList.toggle("done", copied);
-  answer.textContent = copied ? "Скопировано" : "Не удалось, выделите код вручную";
+  answer.textContent = copied ? "Скопировано" : "Не удалось, выделите текст вручную";
   setTimeout(() => {
     button.classList.remove("done");
     answer.textContent = "";

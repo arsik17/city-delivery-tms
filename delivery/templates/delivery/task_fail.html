@@ -1,0 +1,18 @@
+{% extends "delivery/base.html" %}
+{% block title %}{% if has_cargo %}Не удалось вручить{% else %}Груз не готов{% endif %}{% endblock %}
+{% block content %}
+<div class="phone">
+{% url 'task' task.pk as task_url %}{% include "delivery/_back.html" with url=task_url label="К заданию" %}
+<h1>{% if has_cargo %}Не удалось вручить{% else %}Груз не готов{% endif %} <small>Заявка {{ order.number }}</small></h1>
+<form method="post" data-send>
+  {% csrf_token %}
+  <fieldset class="field choices{% if form.reason.errors %} invalid{% endif %}">
+    <legend>Выберите причину</legend>
+    {% for option in form.reason %}<label class="choice">{{ option.tag }}<span>{{ option.choice_label }}</span></label>{% endfor %}
+    {% for error in form.reason.errors %}<p class="error">{{ error }}</p>{% endfor %}
+  </fieldset>
+  {% if has_cargo %}<p class="notice">Груз нужно вернуть туда, где забрали: {{ order.pickup_address }}</p>{% endif %}
+  <div class="bar"><button class="big danger">Подтвердить</button></div>
+</form>
+</div>
+{% endblock %}

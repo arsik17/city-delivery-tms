@@ -1,0 +1,35 @@
+{% extends "delivery/base.html" %}
+{% load static %}
+{% block title %}Задания{% endblock %}
+{% block scripts %}<script src="{% static 'delivery/live.js' %}" defer></script>{% endblock %}
+{% block content %}
+<div class="phone">
+<h1>Задания <small>{{ today|date:"j E, l"|lower }}</small></h1>
+<div id="tasks" data-live data-list>
+<nav class="tabs" aria-label="Разделы заданий">
+  {% for name, label, count in tabs %}<a href="?tab={{ name }}" data-replace {% if name == tab %}aria-current="page"{% endif %}><b>{{ count }}</b>{{ label }}</a>{% endfor %}
+</nav>
+{% for task in page %}
+{% if tab == "deliver" %}{% ifchanged task.status %}<h2>{% if task.status == "in_transit" %}В пути{% else %}Груз у вас, выезд впереди{% endif %}</h2>{% endifchanged %}{% endif %}
+<a class="task {{ tab }}" href="{% url 'task' task.pk %}" data-item="{{ task.pk }}">
+  {% if tab == "pickup" or tab == "deliver" %}
+  <span class="task-top"><b>до {{ task.order.window_end|date:"H:i" }}{% if task.order.window_end|date:"Y-m-d" != today|date:"Y-m-d" %}, {{ task.order.window_end|date:"j E" }}{% endif %}</b>
+  {% if tab == "pickup" %}<span class="status {{ task.status }}">{% if task.status == "assigned" %}новое{% else %}принято{% endif %}</span>{% endif %}</span>
+  {% else %}
+  <span class="task-top"><span class="status {{ task.status }}">{{ task.get_status_display }}</span></span>
+  {% endif %}
+  {% if tab == "closed" %}<strong>Заявка {{ task.order.number }}</strong>
+  {% else %}<strong>{% if tab == "deliver" %}{{ task.order.delivery_address }}{% else %}{{ task.order.pickup_address }}{% endif %}</strong>{% endif %}
+  {% if tab == "pickup" %}<span>Везти: {{ task.order.delivery_address }}</span>{% endif %}
+  {% if tab != "closed" %}<span class="muted">Заявка {{ task.order.number }}</span>{% endif %}
+  {% if task.is_overdue %}<span class="problem">Окно доставки прошло</span>{% endif %}
+</a>
+{% empty %}
+<p class="empty">{{ empty }}</p>
+{% endfor %}
+{% if later %}<p class="muted">Назначено на следующие дни: {{ later }}</p>{% endif %}
+{% include "delivery/_pages.html" %}
+</div>
+<p class="live-state" id="live-state"></p>
+</div>
+{% endblock %}

@@ -10,6 +10,8 @@ from delivery.models import (
     ReasonScope,
 )
 from delivery.services.permissions import users_with
+from delivery.services.photos import PhotoError, clean_photo
+from delivery.services.transitions import failure_scope
 
 
 def validate_year(value):
@@ -136,3 +138,66 @@ class CancelForm(forms.Form):
         queryset=FailureReason.objects.filter(applies_to=ReasonScope.CANCELLATION),
         empty_label="Выберите причину",
     )
+
+
+class DeliveryForm(forms.Form):
+    code = forms.CharField(
+        label="Код от получателя",
+        validators=[RegexValidator(r"^[0-9]{4}$", "Введите четыре цифры")],
+        widget=forms.TextInput(
+            attrs={
+                "inputmode": "numeric",
+                "pattern": "[0-9]{4}",
+                "maxlength": 4,
+                "autocomplete": "off",
+                "title": "Введите четыре цифры",
+            }
+        ),
+    )
+    photo = forms.FileField(
+        label="Фото вручения",
+        widget=forms.FileInput(attrs={"accept": "image/*", "capture": "environment"}),
+    )
+    latitude = forms.DecimalField(
+        required=False,
+        min_value=-90,
+        max_value=90,
+        max_digits=9,
+        decimal_places=6,
+        widget=forms.HiddenInput,
+    )
+    longitude = forms.DecimalField(
+        required=False,
+        min_value=-180,
+        max_value=180,
+        max_digits=9,
+        decimal_places=6,
+        widget=forms.HiddenInput,
+    )
+
+    def clean_photo(self):
+        try:
+            return clean_photo(self.cleaned_data["photo"])
+        except PhotoError as error:
+            raise ValidationError(str(error)) from error
+
+    def clean(self):
+        data = super().clean()
+        place = [data.get("latitude"), data.get("longitude")]
+        if None in place:
+            # a bad or missing place must not stop the delivery
+            data["latitude"] = data["longitude"] = None
+            self.errors.pop("latitude", None)
+            self.errors.pop("longitude", None)
+        return data
+
+
+class FailureForm(forms.Form):
+    reason = forms.ModelChoiceField(
+        label="Причина", queryset=None, empty_label=None, widget=forms.RadioSelect
+    )
+
+    def __init__(self, status, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        reasons = FailureReason.objects.filter(applies_to=failure_scope(status))
+        self.fields["reason"].queryset = reasons.order_by("name")
