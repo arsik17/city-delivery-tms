@@ -67,3 +67,4 @@
 | psycopg | драйвер Postgres |
 | gunicorn | веб-сервер для `prod`, встроенный в Django годится только для разработки |
 | ruff | линтер и форматтер, только в `dev` |
+| @anthropic-ai/claude-code | автоматическое ревью, только в GitHub Actions |
