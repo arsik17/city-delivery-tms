@@ -1,0 +1,27 @@
+name: ci
+
+on: push
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: Create .env
+        run: printf 'SECRET_KEY=%s\nPOSTGRES_PASSWORD=%s\n' "$(openssl rand -hex 32)" "$(openssl rand -hex 16)" > .env
+      - name: Build
+        run: docker compose build web
+      - name: Lint
+        run: docker compose run --rm web ruff check .
+      - name: Format
+        run: docker compose run --rm web ruff format --check .
+      - name: Migrations match models
+        run: docker compose run --rm web python manage.py makemigrations --check --dry-run
+      - name: Production settings
+        run: docker compose run --rm -e DEBUG=0 web python manage.py check --deploy --fail-level WARNING
+      - name: Tests
+        run: docker compose run --rm web python manage.py test
