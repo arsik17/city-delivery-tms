@@ -28,6 +28,25 @@ Django 5.2, Postgres 17, серверные шаблоны.
 Пароль базы запоминается при первом запуске. Если `.env` создан заново, базу
 тоже надо создать заново: `docker compose down -v` удалит ее вместе с данными.
 
+## Схема базы
+
+```mermaid
+erDiagram
+  Role }o--o{ Capability : "возможности"
+  Role ||--o{ User : "роль"
+  User ||--o{ Order : "отправитель"
+  Order ||--o{ DeliveryAttempt : "попытки"
+  Order ||--o{ AuditLog : "журнал"
+  User ||--o{ DeliveryAttempt : "курьер"
+  DeliveryAttempt ||--o{ AttemptStatusHistory : "история"
+  DeliveryAttempt ||--o| ProofOfDelivery : "вручение"
+  FailureReason |o--o{ AttemptStatusHistory : "причина"
+  FailureReason |o--o{ AuditLog : "причина"
+  OutboxEvent
+```
+
+Поля и ограничения описаны в `delivery/models.py`.
+
 ## Проверки
 
 На каждый push GitHub Actions запускает линтер, проверку миграций, боевых настроек
@@ -42,5 +61,6 @@ Django 5.2, Postgres 17, серверные шаблоны.
 |---|---|
 | Линтер | `docker compose exec web ruff check .` |
 | Форматтер | `docker compose exec web ruff format .` |
+| Тесты | `docker compose exec web python manage.py test` |
 | Создать миграции | `docker compose exec web python manage.py makemigrations` |
 | Консоль базы | `docker compose exec db psql -U delivery` |
