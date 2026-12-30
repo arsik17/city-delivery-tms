@@ -60,3 +60,6 @@ TIME_ZONE = "Asia/Almaty"
 USE_TZ = True
 
 STATIC_URL = "static/"
+
+# counted failures after which the order goes back to the sender
+FAILED_ATTEMPTS_LIMIT = int(os.environ.get("FAILED_ATTEMPTS_LIMIT", "3"))

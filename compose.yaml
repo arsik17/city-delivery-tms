@@ -22,6 +22,7 @@ services:
       SECRET_KEY: ${SECRET_KEY:?fill in .env, see README.md}
       DEBUG: "1"
       ALLOWED_HOSTS: localhost,127.0.0.1
+      FAILED_ATTEMPTS_LIMIT: ${FAILED_ATTEMPTS_LIMIT:-3}
       POSTGRES_HOST: db
       POSTGRES_DB: delivery
       POSTGRES_USER: delivery
