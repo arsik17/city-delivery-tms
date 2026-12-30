@@ -1,6 +1,6 @@
 from django.core.exceptions import PermissionDenied
 
-from delivery.models import DeliveryAttempt, Order
+from delivery.models import DeliveryAttempt, Order, User
 
 
 def can(user, capability):
@@ -10,6 +10,16 @@ def can(user, capability):
 def require(user, capability):
     if not can(user, capability):
         raise PermissionDenied
+
+
+def capabilities(user):
+    if not user.is_active:
+        return set()
+    return set(user.role.capabilities.values_list("code", flat=True))
+
+
+def users_with(capability):
+    return User.objects.filter(role__capabilities__code=capability).order_by("name")
 
 
 def visible_orders(user):
