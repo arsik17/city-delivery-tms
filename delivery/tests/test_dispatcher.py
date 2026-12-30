@@ -2,6 +2,7 @@ from datetime import datetime, timedelta
 from unittest import mock
 from urllib.parse import parse_qsl
 
+from django.core.exceptions import PermissionDenied
 from django.test import Client, TestCase
 from django.urls import reverse
 from django.utils import timezone
@@ -83,6 +84,19 @@ class AccessTests(DispatcherTestCase):
                 with self.subTest(user=user.username, page=name):
                     response = getattr(self.client, method)(self.url(name))
                     self.assertEqual(response.status_code, 404)
+
+    def test_client_cannot_manage_their_own_order(self):
+        self.client.force_login(self.sender)
+        pages = [("get", "order"), ("get", "order_edit"), ("post", "order_edit")]
+        pages += [("post", name) for name in ["order_assign", "order_cancel", "order_code"]]
+        for method, name in pages:
+            with self.subTest(page=name, method=method):
+                self.assertEqual(getattr(self.client, method)(self.url(name)).status_code, 403)
+        start, end = self.order.window_start, self.order.window_end
+        with self.assertRaises(PermissionDenied):
+            orders.edit_order(self.sender, self.order.pk, "Другой дом", start, end)
+        with self.assertRaises(PermissionDenied):
+            orders.reissue_code(self.sender, self.order.pk)
 
     def test_other_roles_cannot_open_the_list_and_the_form(self):
         for user in [self.courier, self.sender, create_user("a", "admin")]:
