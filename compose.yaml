@@ -4,11 +4,11 @@ services:
     environment:
       POSTGRES_DB: delivery
       POSTGRES_USER: delivery
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?заполните .env, см. README.md}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?fill in .env, see README.md}
     volumes:
       - db:/var/lib/postgresql/data
     healthcheck:
-      # через TCP: при первом запуске временный сервер слушает только сокет
+      # over TCP: the temporary server of the first start listens only on a socket
       test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "delivery"]
       interval: 2s
       retries: 30
@@ -19,13 +19,13 @@ services:
       target: dev
     command: sh -c "python manage.py migrate && python manage.py runserver 0.0.0.0:8000"
     environment:
-      SECRET_KEY: ${SECRET_KEY:?заполните .env, см. README.md}
+      SECRET_KEY: ${SECRET_KEY:?fill in .env, see README.md}
       DEBUG: "1"
       ALLOWED_HOSTS: localhost,127.0.0.1
       POSTGRES_HOST: db
       POSTGRES_DB: delivery
       POSTGRES_USER: delivery
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?заполните .env, см. README.md}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?fill in .env, see README.md}
     volumes:
       - .:/app
     ports:

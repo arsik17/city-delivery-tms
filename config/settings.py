@@ -8,7 +8,7 @@ DEBUG = os.environ.get("DEBUG") == "1"
 ALLOWED_HOSTS = os.environ["ALLOWED_HOSTS"].split(",")
 
 if not DEBUG:
-    # HTTPS завершается на прокси хостинга, он сообщает о нем этим заголовком
+    # HTTPS ends at the hosting proxy, it reports the original scheme in this header
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
     SECURE_SSL_REDIRECT = True
     SECURE_HSTS_SECONDS = 3600
