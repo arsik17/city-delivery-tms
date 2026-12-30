@@ -22,6 +22,7 @@ from delivery.models import (
 )
 from delivery.services import orders
 from delivery.services.permissions import require, visible_orders
+from delivery.services.tasks import with_cargo_left
 from delivery.services.transitions import (
     CODE_FAILURES_LIMIT,
     TransitionError,
@@ -96,7 +97,8 @@ def order_list(request):
 def order_detail(request, pk):
     order = _get_order(request.user, pk)
     attempts = (
-        order.attempts.select_related("courier", "assigned_by", "proof")
+        with_cargo_left(order.attempts)
+        .select_related("courier", "assigned_by", "proof")
         .defer("proof__photo")
         .prefetch_related("history__changed_by", "history__reason")
         .order_by("-number")
@@ -112,6 +114,7 @@ def order_detail(request, pk):
             "attempts": [(a, attempt_steps(a), last_change(a)) for a in attempts],
             "active": active,
             "is_open": is_open,
+            "cargo_holder": next((a.courier for a in attempts if a.has_cargo_left), None),
             "has_cargo": active and active.status in CARGO_STATUSES,
             "code_locked": order.code_failures >= CODE_FAILURES_LIMIT,
             "audit": [(entry, _describe_changes(entry)) for entry in audit],

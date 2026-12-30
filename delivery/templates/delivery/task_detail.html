@@ -5,7 +5,7 @@
 {% block content %}
 <div class="phone">
 {% url 'tasks' as list_url %}{% include "delivery/_back.html" with url=list_url label="К заданиям" to_list=True %}
-<div id="task" data-live data-version="{{ task.status }}">
+<div id="task" data-live data-version="{{ task.status }}-{{ task.has_cargo_left }}">
 <div class="head"><div class="code-line"><h1>Заявка {{ order.number }}</h1>{% include "delivery/_copy.html" with value=order.number label="Скопировать номер" %}</div><span class="status {{ task.status }}">{{ task.get_status_display }}</span></div>
 <ol class="steps">{% for step in steps %}
   <li class="step {{ step.state }}" data-item="{{ step.status }}-{{ step.state }}"><span class="step-body"><span class="dot"><svg aria-hidden="true"><use href="{% static 'delivery/icons.svg' %}#{{ step.status }}"/></svg></span>{{ step.label|capfirst }}{% if step.entry %}<small>{{ step.entry.changed_at|date:"H:i" }}</small>{% endif %}</span></li>{% endfor %}
@@ -38,9 +38,12 @@
 <section class="panel place"><h2>Груз вручен</h2><p>{{ last.changed_at|date:"j E в H:i" }}</p></section>
 {% else %}
 <section class="panel place"><h2>{% if task.status == "failed" %}Не вручена{% else %}Задание снято{% endif %}, {{ last.changed_at|date:"j E в H:i" }}</h2><p>{{ last.reason }}</p></section>
-{% if had_cargo %}
+{% if task.has_cargo_left %}
 <section class="panel place"><h2>Верните груз</h2><p>{{ order.pickup_address }}</p>
-{% if task.status == "withdrawn" %}<p class="notice">Если груз забирает другой курьер, отдайте ему.</p>{% endif %}</section>
+{% if task.status == "withdrawn" %}<p class="notice">Если груз забирает другой курьер, отдайте ему. Задание закроется, когда он отметит, что груз у него.</p>{% endif %}</section>
+<div class="bar"><form method="post" data-send action="{% url 'task_return' task.pk %}">{% csrf_token %}{% include "delivery/_confirm.html" with id="confirm-return" icon="picked_up" move=return_move %}</form></div>
+{% elif task.cargo_returned_at %}
+<section class="panel place"><h2>Груз сдан</h2><p>{{ task.cargo_returned_at|date:"j E в H:i" }}</p></section>
 {% endif %}
 {% endif %}
 </div>

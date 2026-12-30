@@ -2,17 +2,27 @@ from datetime import timedelta
 from io import BytesIO
 from unittest import mock
 
+from django.core.exceptions import PermissionDenied
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.http import Http404
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 from PIL import Image
 from PIL.PngImagePlugin import PngInfo
 
-from delivery.models import AttemptStatusHistory, Order, ProofOfDelivery
+from delivery.models import (
+    AttemptStatusHistory,
+    DeliveryAttempt,
+    Order,
+    OutboxEvent,
+    ProofOfDelivery,
+)
 from delivery.services import photos
+from delivery.services.tasks import return_cargo
 from delivery.services.transitions import (
     assign_courier,
+    cancel_order,
     change_attempt_status,
 )
 from delivery.tests.factories import create_order, create_reason, create_user
@@ -75,12 +85,12 @@ class AccessTests(CourierTestCase):
     def test_another_courier_gets_404_on_every_page(self):
         self.reach_transit()
         self.client.force_login(self.stranger)
-        for name in ["task", "task_move", "task_deliver", "task_fail"]:
+        for name in ["task", "task_move", "task_deliver", "task_fail", "task_return"]:
             for method in ["get"] if name == "task" else ["get", "post"]:
                 with self.subTest(page=name, method=method):
                     response = getattr(self.client, method)(self.url(name))
                     self.assertEqual(response.status_code, 404)
-        for tab in ["pickup", "deliver", "closed"]:
+        for tab in ["pickup", "deliver", "return", "closed"]:
             page = self.client.get(reverse("tasks"), {"tab": tab})
             self.assertNotContains(page, self.order.number)
 
@@ -126,7 +136,7 @@ class ListTests(CourierTestCase):
         return [task.order_id for task in page]
 
     def assert_only_in(self, tab):
-        for name in ["pickup", "deliver", "closed"]:
+        for name in ["pickup", "deliver", "return", "closed"]:
             with self.subTest(status=self.status(), tab=name):
                 self.assertEqual(self.shown(name), [self.order.pk] if name == tab else [])
 
@@ -151,6 +161,8 @@ class ListTests(CourierTestCase):
             self.reach(status)
             self.assert_only_in(tab)
         change_attempt_status(self.courier, self.task.pk, "failed", reason=self.not_home)
+        self.assert_only_in("return")
+        self.client.post(self.url("task_return"))
         self.assert_only_in("closed")
 
     def test_pickup_shows_older_tasks_first_and_counts_later_ones(self):
@@ -188,6 +200,91 @@ class ListTests(CourierTestCase):
         self.reach("accepted", "picked_up")
         self.assertRedirects(self.client.get(reverse("tasks")), "/tasks/?tab=deliver")
         self.assertRedirects(self.client.get("/tasks/?tab=x"), "/tasks/?tab=deliver")
+
+
+class ReturnTests(CourierTestCase):
+    def shown(self, tab="return"):
+        return list(self.client.get(reverse("tasks"), {"tab": tab}).context["page"])
+
+    def fail(self):
+        self.reach_transit()
+        change_attempt_status(self.courier, self.task.pk, "failed", reason=self.not_home)
+
+    def events(self):
+        return OutboxEvent.objects.filter(event_type="attempt.cargo_returned")
+
+    def test_cargo_stays_in_the_section_until_it_is_returned(self):
+        self.fail()
+        day = timezone.localdate() + timedelta(days=3)
+        with mock.patch("delivery.views.courier.timezone.localdate", return_value=day):
+            self.assertEqual(self.shown(), [self.task])
+
+    def test_cargo_returned_later_is_closed_on_that_day(self):
+        self.fail()
+        later = timezone.now() + timedelta(days=3)
+        DeliveryAttempt.objects.filter(pk=self.task.pk).update(cargo_returned_at=later)
+        day = timezone.localdate(later)
+        with mock.patch("delivery.views.courier.timezone.localdate", return_value=day):
+            self.assertEqual(self.shown("closed"), [self.task])
+
+    def test_return_is_saved_once(self):
+        self.fail()
+        page = self.client.post(self.url("task_return"), follow=True)
+        self.assertContains(page, "Груз сдан")
+        self.task.refresh_from_db()
+        first = self.task.cargo_returned_at
+        page = self.client.post(self.url("task_return"), follow=True)
+        self.assertNotContains(page, "груза у вас нет")
+        self.task.refresh_from_db()
+        self.assertEqual(self.task.cargo_returned_at, first)
+        payload = {"order": self.order.number, "attempt": 1}
+        self.assertEqual([event.payload for event in self.events()], [payload])
+
+    def test_cancelled_order_leaves_the_cargo_to_return(self):
+        self.reach("accepted", "picked_up")
+        cancel_order(self.dispatcher, self.order.pk, create_reason("cancellation"))
+        self.assertEqual(self.shown(), [self.task])
+        self.assertContains(self.client.get(self.url()), "Верните груз")
+
+    def test_next_courier_takes_the_cargo_over(self):
+        self.reach("accepted", "picked_up")
+        second = assign_courier(self.dispatcher, self.order.pk, self.stranger, self.sick)
+        change_attempt_status(self.stranger, second.pk, "accepted")
+        self.assertEqual(self.shown(), [self.task])
+        change_attempt_status(self.stranger, second.pk, "picked_up")
+        self.assertEqual(self.shown(), [])
+        self.client.post(self.url("task_return"))
+        self.assertEqual(self.events().count(), 0)
+
+    def test_service_checks_the_rights_itself(self):
+        self.fail()
+        with self.assertRaises(Http404):
+            return_cargo(self.stranger, self.task.pk)
+        with self.assertRaises(PermissionDenied):
+            return_cargo(self.dispatcher, self.task.pk)
+
+    def test_nothing_to_return(self):
+        self.client.post(self.url("task_return"))
+        self.reach_transit()
+        self.client.post(self.url("task_return"))
+        self.assertEqual((self.status(), self.events().count()), ("in_transit", 0))
+        self.client.get(self.url("task_return"))
+        self.assertIsNone(self.task.cargo_returned_at)
+
+    def test_reading_does_not_return(self):
+        self.fail()
+        self.assertRedirects(self.client.get(self.url("task_return")), self.url())
+        self.assertEqual(self.events().count(), 0)
+
+    def test_dispatcher_sees_where_the_cargo_is(self):
+        self.fail()
+        self.client.force_login(self.dispatcher)
+        url = reverse("order", args=[self.order.pk])
+        self.assertContains(self.client.get(url), "Груз у курьера, еще не сдан")
+        self.assertContains(self.client.get(url), "Груз еще не сдан, он у курьера")
+        return_cargo(self.courier, self.task.pk)
+        self.assertContains(self.client.get(url), "Груз сдан")
+        self.assertNotContains(self.client.get(url), "Груз еще не сдан")
 
 
 class MoveTests(CourierTestCase):

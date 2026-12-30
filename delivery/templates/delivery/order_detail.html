@@ -46,11 +46,12 @@
   </div>
 
   {% if is_open %}
-  <aside id="order-actions" data-live data-version="{{ active.pk }}-{{ active.status }}-{{ order.code_failures }}-{{ audit|length }}">
+  <aside id="order-actions" data-live data-version="{{ active.pk }}-{{ cargo_holder.pk }}-{{ active.status }}-{{ order.code_failures }}-{{ audit|length }}">
     {% if "attempt.assign" in capabilities %}
     <form method="post" data-send action="{% url 'order_assign' order.pk %}" class="panel">
       <h2>{% if active %}Сменить курьера{% else %}Назначить курьера{% endif %}</h2>
-      {% if has_cargo %}<p class="notice">Груз уже у курьера. Договоритесь, где он передаст его новому курьеру.</p>{% endif %}
+      {% if has_cargo %}<p class="notice">Груз уже у курьера. Договоритесь, где он передаст его новому курьеру.</p>
+      {% elif cargo_holder %}<p class="notice">Груз еще не сдан, он у курьера: {{ cargo_holder }}. Договоритесь, где его забрать.</p>{% endif %}
       {% csrf_token %}{% include "delivery/_fields.html" with form=assign_form %}
       <button>{% include "delivery/_icon.html" with name="assigned" %}{% if active %}Сменить{% else %}Назначить{% endif %}</button>
     </form>

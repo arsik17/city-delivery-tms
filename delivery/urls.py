@@ -25,6 +25,7 @@ urlpatterns = [
     path("tasks/", courier.task_list, name="tasks"),
     path("tasks/<int:pk>/", courier.task_detail, name="task"),
     path("tasks/<int:pk>/move/", courier.task_move, name="task_move"),
+    path("tasks/<int:pk>/return/", courier.task_return, name="task_return"),
     path("tasks/<int:pk>/deliver/", courier.task_deliver, name="task_deliver"),
     path("tasks/<int:pk>/fail/", courier.task_fail, name="task_fail"),
 ]

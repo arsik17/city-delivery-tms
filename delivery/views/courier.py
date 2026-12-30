@@ -22,6 +22,7 @@ PAGE_SIZE = 25
 SECTIONS = {
     "pickup": ("Забрать", "Забирать сейчас нечего."),
     "deliver": ("Доставить", "Груза для доставки у вас нет."),
+    "return": ("Вернуть", "Возвращать нечего."),
     "closed": ("Закрыты", "Сегодня еще ничего не закрыто."),
 }
 # one tap is enough for these, the other moves need a form
@@ -46,6 +47,13 @@ ONE_TAP = {
     },
 }
 
+RETURN = {
+    "label": "Груз сдан",
+    "question": "Груз сдан?",
+    "hint": "Подтверждайте, когда груз у вас уже приняли.",
+    "yes": "Да, груз сдан",
+}
+
 
 @require_GET
 def task_list(request):
@@ -57,7 +65,7 @@ def task_list(request):
     chosen = request.GET.get("tab")
     if chosen not in sections:
         # the address keeps the tab, so a refresh does not move the courier to another one
-        chosen = next((name for name in ["deliver", "pickup"] if counts[name]), "pickup")
+        chosen = next((name for name in ["deliver", "pickup", "return"] if counts[name]), "pickup")
         return redirect(f"{reverse('tasks')}?tab={chosen}")
     page = Paginator(sections[chosen], PAGE_SIZE).get_page(request.GET.get("page"))
     return render(
@@ -86,11 +94,9 @@ def task_detail(request, pk):
             "order": task.order,
             "steps": attempt_steps(task),
             "last": last_change(task),
-            "had_cargo": any(
-                entry.to_status == AttemptStatus.PICKED_UP for entry in task.history.all()
-            ),
             "is_active": task.status in ACTIVE_ATTEMPT_STATUSES,
             "one_tap": [(move, ONE_TAP[move]) for move in moves if move in ONE_TAP],
+            "return_move": RETURN,
             "can_deliver": AttemptStatus.DELIVERED in moves,
             "can_fail": AttemptStatus.FAILED in moves,
         },
@@ -105,6 +111,16 @@ def task_move(request, pk):
         try:
             change_attempt_status(request.user, task.pk, AttemptStatus(status))
         except TransitionError as error:
+            messages.error(request, str(error))
+    return redirect("task", pk)
+
+
+def task_return(request, pk):
+    task = _get_task(request.user, pk)
+    if request.method == "POST":
+        try:
+            tasks.return_cargo(request.user, task.pk)
+        except tasks.TaskError as error:
             messages.error(request, str(error))
     return redirect("task", pk)
 
@@ -143,8 +159,9 @@ def task_fail(request, pk):
 
 def _get_task(user, pk):
     require(user, "attempt.perform")
+    found = tasks.with_cargo_left(own_attempts(user))
     return get_object_or_404(
-        own_attempts(user).select_related("order").prefetch_related("history__reason"), pk=pk
+        found.select_related("order").prefetch_related("history__reason"), pk=pk
     )
 
 
