@@ -10,7 +10,14 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_GET
 
-from delivery.forms import AssignForm, CancelForm, OrderCreateForm, OrderEditForm, OrderFilterForm
+from delivery.forms import (
+    AssignForm,
+    CancelForm,
+    OrderCreateForm,
+    OrderEditForm,
+    OrderFilterForm,
+    WaiveCodeForm,
+)
 from delivery.models import (
     ACTIVE_ATTEMPT_STATUSES,
     OPEN_ORDER_STATUSES,
@@ -120,6 +127,7 @@ def order_detail(request, pk):
             "audit": [(entry, _describe_changes(entry)) for entry in audit],
             "assign_form": AssignForm(order, auto_id="assign_%s"),
             "cancel_form": CancelForm(auto_id="cancel_%s"),
+            "waive_form": WaiveCodeForm(auto_id="waive_%s"),
         },
     )
 
@@ -162,6 +170,13 @@ def order_cancel(request, pk):
 def order_code(request, pk):
     _get_order(request.user, pk)
     return _run(request, pk, "Выдан новый код", orders.reissue_code)
+
+
+@order_action
+def order_waive_code(request, pk):
+    _get_order(request.user, pk)
+    form = WaiveCodeForm(request.POST)
+    return _submit(request, pk, form, "Курьер может вручить без кода", orders.waive_code)
 
 
 @require_GET

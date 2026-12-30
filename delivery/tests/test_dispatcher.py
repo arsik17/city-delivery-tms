@@ -27,6 +27,7 @@ NEW_ORDER = {
     "height_cm": "10",
 }
 EDIT = {key: NEW_ORDER[key] for key in ["delivery_address", "window_start", "window_end"]}
+ACTIONS = ["order_assign", "order_cancel", "order_code", "order_waive_code"]
 
 
 class DispatcherTestCase(TestCase):
@@ -78,7 +79,7 @@ class AccessTests(DispatcherTestCase):
 
     def test_strangers_get_404_on_every_order_page(self):
         pages = [("get", "order"), ("get", "order_edit"), ("post", "order_edit")]
-        pages += [("post", name) for name in ["order_assign", "order_cancel", "order_code"]]
+        pages += [("post", name) for name in ACTIONS]
         for user in [self.courier, create_user("stranger", "client"), create_user("a", "admin")]:
             self.client.force_login(user)
             for method, name in pages:
@@ -89,7 +90,7 @@ class AccessTests(DispatcherTestCase):
     def test_client_cannot_manage_their_own_order(self):
         self.client.force_login(self.sender)
         pages = [("get", "order"), ("get", "order_edit"), ("post", "order_edit")]
-        pages += [("post", name) for name in ["order_assign", "order_cancel", "order_code"]]
+        pages += [("post", name) for name in ACTIONS]
         for method, name in pages:
             with self.subTest(page=name, method=method):
                 self.assertEqual(getattr(self.client, method)(self.url(name)).status_code, 403)
@@ -98,6 +99,8 @@ class AccessTests(DispatcherTestCase):
             orders.edit_order(self.sender, self.order.pk, "Другой дом", start, end)
         with self.assertRaises(PermissionDenied):
             orders.reissue_code(self.sender, self.order.pk)
+        with self.assertRaises(PermissionDenied):
+            orders.waive_code(self.sender, self.order.pk, create_reason("code_waiver"))
 
     def test_other_roles_cannot_open_the_list_and_the_form(self):
         for user in [self.courier, self.sender, create_user("a", "admin")]:
@@ -107,7 +110,7 @@ class AccessTests(DispatcherTestCase):
                     self.assertEqual(self.client.get(reverse(name)).status_code, 403)
 
     def test_changes_need_post_and_csrf_token(self):
-        for name in ["order_assign", "order_cancel", "order_code"]:
+        for name in ACTIONS:
             self.assertRedirects(self.client.get(self.url(name)), self.url("order"))
         self.assertFalse(self.order.audit.exists())
         client = Client(enforce_csrf_checks=True)
@@ -419,6 +422,40 @@ class OrderTests(DispatcherTestCase):
         self.assertEqual((self.order.confirmation_code, self.order.code_failures), ("0042", 0))
         entry = self.order.audit.get()
         self.assertEqual((entry.event, entry.details), ("code_reissued", {}))
+
+    def test_code_is_chosen_when_the_order_is_created(self):
+        for data, required in [({"code_required": "on"}, True), ({}, False)]:
+            self.client.post(reverse("order_create"), NEW_ORDER | {"sender": self.sender.pk} | data)
+            self.assertIs(Order.objects.latest("pk").code_required, required)
+
+    def test_permission_to_deliver_without_the_code(self):
+        reason = create_reason("code_waiver")
+        for _ in range(2):
+            self.client.post(self.url("order_waive_code"), {"reason": reason.pk})
+        self.order.refresh_from_db()
+        self.assertFalse(self.order.code_required)
+        entry = self.order.audit.get()
+        self.assertEqual(
+            (entry.event, entry.reason, entry.actor), ("code_waived", reason, self.dispatcher)
+        )
+        page = self.client.get(self.url("order"))
+        self.assertContains(page, "По фото, без кода")
+        self.assertNotContains(page, self.order.confirmation_code)
+        self.client.post(self.url("order_code"))
+        self.order.refresh_from_db()
+        self.assertTrue(self.order.code_required)
+
+    def test_permission_needs_a_suitable_reason(self):
+        for data in [{}, {"reason": self.not_home.pk}]:
+            page = self.client.post(self.url("order_waive_code"), data, follow=True)
+            self.assertContains(page, "Заполните все поля")
+        with self.assertRaises(orders.OrderError):
+            orders.waive_code(self.dispatcher, self.order.pk, self.not_home)
+        self.order.refresh_from_db()
+        self.assertTrue(self.order.code_required)
+        cancel_order(self.dispatcher, self.order.pk, self.refused)
+        with self.assertRaises(orders.OrderError):
+            orders.waive_code(self.dispatcher, self.order.pk, create_reason("code_waiver"))
 
     def test_assign_and_reassign(self):
         self.client.post(self.url("order_assign"), {"courier": self.courier.pk})

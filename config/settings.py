@@ -53,6 +53,7 @@ TEMPLATES = [
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
                 "delivery.context_processors.capabilities",
+                "delivery.context_processors.support",
             ]
         },
     },
@@ -81,6 +82,9 @@ TIME_ZONE = "Asia/Almaty"
 USE_TZ = True
 
 STATIC_URL = "static/"
+
+# couriers call it and write to it, empty hides the buttons
+SUPPORT_PHONE = os.environ.get("SUPPORT_PHONE", "")
 
 # counted failures after which the order goes back to the sender
 FAILED_ATTEMPTS_LIMIT = int(os.environ.get("FAILED_ATTEMPTS_LIMIT", "3"))

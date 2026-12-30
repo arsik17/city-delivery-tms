@@ -129,10 +129,12 @@ def task_deliver(request, pk):
     task = _get_task(request.user, pk)
     if task.status != AttemptStatus.IN_TRANSIT:
         return _leave_form(request, task, AttemptStatus.DELIVERED)
-    form = DeliveryForm(request.POST or None, request.FILES or None)
+    code_required = task.order.code_required
+    form = DeliveryForm(code_required, request.POST or None, request.FILES or None)
     if request.method == "POST" and form.is_valid():
         proof = Proof(**form.cleaned_data)
-        if _finish(request, form, "code", task, AttemptStatus.DELIVERED, proof=proof):
+        field = "code" if code_required else None
+        if _finish(request, form, field, task, AttemptStatus.DELIVERED, proof=proof):
             return redirect("task", pk)
     task.order.refresh_from_db()
     code_locked = task.order.code_failures >= CODE_FAILURES_LIMIT

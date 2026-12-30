@@ -192,6 +192,11 @@ def _check_proof(order, proof):
     """Returns the error instead of raising it, so that the counter is saved."""
     if proof is None or not proof.photo:
         return TransitionError("Нужно фото вручения")
+    if not order.code_required:
+        return None
+    if not proof.code:
+        # the code was asked for again while the form without it was open, this is not a guess
+        return TransitionError("Теперь нужен код от получателя")
     if order.code_failures >= CODE_FAILURES_LIMIT:
         return TransitionError("Код заблокирован, запросите новый у диспетчера")
     if not compare_digest(proof.code.encode(), order.confirmation_code.encode()):

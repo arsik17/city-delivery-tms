@@ -18,6 +18,7 @@ from delivery.models import (
     Order,
     OrderStatus,
     OutboxEvent,
+    ReasonScope,
 )
 from delivery.services.permissions import can, require, visible_orders
 
@@ -72,9 +73,25 @@ def reissue_code(user, order_id):
     require(user, "order.manage_code")
     order = _lock_open_order(user, order_id)
     order.confirmation_code = _new_code()
+    order.code_required = True
     order.code_failures = 0
     order.save()
     AuditLog.objects.create(order=order, event=AuditEvent.CODE_REISSUED, actor=user)
+    return order
+
+
+@transaction.atomic
+def waive_code(user, order_id, reason):
+    """Lets the courier deliver by the photo alone. A new code cancels the permission."""
+    require(user, "order.manage_code")
+    order = _lock_open_order(user, order_id)
+    if not order.code_required:
+        return order
+    if reason.applies_to != ReasonScope.CODE_WAIVER:
+        raise OrderError("Выберите причину из списка")
+    order.code_required = False
+    order.save()
+    AuditLog.objects.create(order=order, event=AuditEvent.CODE_WAIVED, actor=user, reason=reason)
     return order
 
 

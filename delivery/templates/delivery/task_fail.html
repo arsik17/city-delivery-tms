@@ -14,5 +14,6 @@
   {% if has_cargo %}<p class="notice">Груз нужно вернуть туда, где забрали: {{ order.pickup_address }}</p>{% endif %}
   <div class="bar"><button class="big danger">Подтвердить</button></div>
 </form>
+{% include "delivery/_support.html" %}
 </div>
 {% endblock %}

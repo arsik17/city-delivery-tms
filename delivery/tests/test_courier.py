@@ -5,7 +5,7 @@ from unittest import mock
 from django.core.exceptions import PermissionDenied
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.http import Http404
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 from PIL import Image
@@ -19,8 +19,11 @@ from delivery.models import (
     ProofOfDelivery,
 )
 from delivery.services import photos
+from delivery.services.orders import reissue_code
 from delivery.services.tasks import return_cargo
 from delivery.services.transitions import (
+    Proof,
+    TransitionError,
     assign_courier,
     cancel_order,
     change_attempt_status,
@@ -112,6 +115,17 @@ class AccessTests(CourierTestCase):
         for url in pages:
             self.assertNotContains(self.client.get(url), "4821")
         self.assertNotContains(self.deliver(code="1111"), "4821")
+
+    def test_courier_can_reach_the_dispatcher(self):
+        self.reach_transit()
+        pages = ["/tasks/?tab=deliver", self.url(), self.url("task_deliver"), self.url("task_fail")]
+        for url in pages:
+            with self.subTest(url), override_settings(SUPPORT_PHONE="+7 (700) 000-00-00"):
+                page = self.client.get(url)
+                self.assertContains(page, 'href="tel:+77000000000"')
+                self.assertContains(page, 'href="https://wa.me/77000000000"')
+            with self.subTest(url), override_settings(SUPPORT_PHONE=""):
+                self.assertNotContains(self.client.get(url), "wa.me")
 
     def test_contacts_are_hidden_when_the_task_is_over(self):
         self.assertContains(self.client.get(self.url()), self.order.recipient_phone)
@@ -374,6 +388,41 @@ class DeliveryTests(CourierTestCase):
         self.assertEqual((str(proof.latitude), str(proof.longitude)), ("43.238949", "76.889709"))
         self.deliver()
         self.assertEqual(ProofOfDelivery.objects.count(), 1)
+
+    def test_delivery_without_the_code(self):
+        Order.objects.filter(pk=self.order.pk).update(code_required=False)
+        self.assertNotContains(self.client.get(self.url("task_deliver")), 'name="code"')
+        self.deliver(code="", photo="")
+        self.assertEqual(self.status(), "in_transit")
+        self.assertContains(self.deliver(code=""), "Груз вручен")
+
+    def test_permission_works_for_a_form_that_is_already_open(self):
+        Order.objects.filter(pk=self.order.pk).update(code_required=False, code_failures=5)
+        self.assertContains(self.deliver(code="1111"), "Груз вручен")
+
+    def test_code_asked_for_again_while_the_form_is_being_sent(self):
+        Order.objects.filter(pk=self.order.pk).update(code_required=False)
+
+        def ask_again(*args, **kwargs):
+            reissue_code(self.dispatcher, self.order.pk)
+            return change_attempt_status(*args, **kwargs)
+
+        with mock.patch("delivery.views.courier.change_attempt_status", ask_again):
+            page = self.deliver(code="")
+        self.assertContains(page, "Теперь нужен код")
+        # the version differs from the fresh page, so live.js brings the code field
+        self.assertContains(page, 'data-version="photo-False"')
+        fresh = self.client.get(self.url("task_deliver"))
+        self.assertContains(fresh, 'data-version="code-False"')
+
+    def test_empty_code_is_refused_but_not_counted(self):
+        self.assertContains(self.deliver(code=""), "Обязательное поле")
+        with self.assertRaisesMessage(TransitionError, "Теперь нужен код"):
+            change_attempt_status(
+                self.courier, self.task.pk, "delivered", proof=Proof("", b"photo")
+            )
+        self.order.refresh_from_db()
+        self.assertEqual((self.status(), self.order.code_failures), ("in_transit", 0))
 
     def test_bad_or_missing_place_does_not_stop_the_delivery(self):
         self.deliver(latitude="999", longitude="76.889709")

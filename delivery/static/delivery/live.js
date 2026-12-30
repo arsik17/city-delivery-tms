@@ -12,7 +12,8 @@ function report(text, lost) {
 
 function isBeingFilled(part) {
   if (part.querySelector("dialog[open]")) return true;
-  return part.contains(document.activeElement) && document.activeElement.matches("input, select, textarea");
+  const field = document.activeElement;
+  return part.contains(field) && field.matches("input, select, textarea") && field.value !== "";
 }
 
 function isSame(part, next) {
