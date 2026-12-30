@@ -151,12 +151,18 @@ class DeliveryAttempt(models.Model):
         User, on_delete=models.PROTECT, related_name="+", verbose_name="кто назначил"
     )
     assigned_at = models.DateTimeField("назначена", auto_now_add=True)
+    cargo_returned_at = models.DateTimeField("груз сдан", null=True)
 
     class Meta:
         constraints = [
             models.CheckConstraint(
                 name="attempt_status_valid",
                 condition=Q(status__in=AttemptStatus.values),
+            ),
+            models.CheckConstraint(
+                name="attempt_returned_only_when_over",
+                condition=Q(cargo_returned_at__isnull=True)
+                | Q(status__in=[AttemptStatus.FAILED, AttemptStatus.WITHDRAWN]),
             ),
             models.UniqueConstraint(name="attempt_number_unique", fields=["order", "number"]),
             models.UniqueConstraint(

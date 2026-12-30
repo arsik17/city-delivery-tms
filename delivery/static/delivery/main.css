@@ -179,16 +179,20 @@ button:disabled { opacity: 0.6; cursor: default; }
 .task strong { font-size: 19px; line-height: 1.3; }
 .task:active { background: var(--tint); }
 .task .problem { justify-self: start; }
+.task.return { border-left-color: var(--trouble); }
 .task.closed { border-left-color: var(--rest); }
 .phone .task + h2 { margin-top: 24px; }
-.tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; margin-bottom: 16px; padding: 4px; border: 1px solid var(--line); border-radius: 14px; background: #fff; }
+.tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; margin-bottom: 16px; padding: 4px; border: 1px solid var(--line); border-radius: 14px; background: #fff; }
 .tabs a { padding: 8px 2px; border-radius: 10px; color: var(--muted); font-size: 13px; font-weight: 600; line-height: 1.25; text-align: center; text-decoration: none; }
 .tabs b { display: block; font-size: 20px; }
+.tabs .bad { color: var(--trouble); }
 .tabs [aria-current] { background: var(--brand); color: #fff; }
+.tabs .bad[aria-current] { background: var(--trouble); }
 .phone .steps { margin: 0 0 12px; }
 .phone .code-line { gap: 10px; margin: 0; }
 .confirm { width: calc(100% - 32px); }
 .confirm .big { margin-top: 10px; }
+.cargo-note { margin: 14px 0 0; }
 .task-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .place h2 { margin-bottom: 4px; color: var(--muted); font-size: 15px; font-weight: 400; }
 .place p { margin: 0; font-size: 20px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }

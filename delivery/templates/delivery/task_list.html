@@ -7,7 +7,7 @@
 <h1>Задания <small>{{ today|date:"j E, l"|lower }}</small></h1>
 <div id="tasks" data-live data-list>
 <nav class="tabs" aria-label="Разделы заданий">
-  {% for name, label, count in tabs %}<a href="?tab={{ name }}" data-replace {% if name == tab %}aria-current="page"{% endif %}><b>{{ count }}</b>{{ label }}</a>{% endfor %}
+  {% for name, label, count in tabs %}<a href="?tab={{ name }}" data-replace {% if name == tab %}aria-current="page"{% endif %}{% if name == "return" and count %} class="bad"{% endif %}><b>{{ count }}</b>{{ label }}</a>{% endfor %}
 </nav>
 {% for task in page %}
 {% if tab == "deliver" %}{% ifchanged task.status %}<h2>{% if task.status == "in_transit" %}В пути{% else %}Груз у вас, выезд впереди{% endif %}</h2>{% endifchanged %}{% endif %}
@@ -16,7 +16,7 @@
   <span class="task-top"><b>до {{ task.order.window_end|date:"H:i" }}{% if task.order.window_end|date:"Y-m-d" != today|date:"Y-m-d" %}, {{ task.order.window_end|date:"j E" }}{% endif %}</b>
   {% if tab == "pickup" %}<span class="status {{ task.status }}">{% if task.status == "assigned" %}новое{% else %}принято{% endif %}</span>{% endif %}</span>
   {% else %}
-  <span class="task-top"><span class="status {{ task.status }}">{{ task.get_status_display }}</span></span>
+  <span class="task-top"><span class="status {{ task.status }}">{{ task.get_status_display }}</span>{% if task.cargo_returned_at %}<span class="muted">груз сдан в {{ task.cargo_returned_at|date:"H:i" }}</span>{% endif %}</span>
   {% endif %}
   {% if tab == "closed" %}<strong>Заявка {{ task.order.number }}</strong>
   {% else %}<strong>{% if tab == "deliver" %}{{ task.order.delivery_address }}{% else %}{{ task.order.pickup_address }}{% endif %}</strong>{% endif %}

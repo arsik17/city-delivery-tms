@@ -8,6 +8,7 @@ from django.utils import timezone
 
 from delivery.models import AttemptStatus, FailureReason, Order, ReasonScope, Role, User
 from delivery.services.orders import create_order
+from delivery.services.tasks import return_cargo
 from delivery.services.transitions import (
     Proof,
     assign_courier,
@@ -106,7 +107,8 @@ class Command(BaseCommand):
 
         returned = self.order("client2", "Ирина Примерова", "ул. Учебная, 9")
         for _ in range(settings.FAILED_ATTEMPTS_LIMIT):
-            self.fail(returned, "not_home")
+            attempt = self.fail(returned, "not_home")
+            return_cargo(attempt.courier, attempt.pk)
 
         reassigned = self.order("client1", "Карим Примеров", "ул. Учебная, 10")
         self.start(reassigned)
@@ -152,4 +154,4 @@ class Command(BaseCommand):
         return attempt
 
     def fail(self, order, reason):
-        self.move(self.start(order), AttemptStatus.FAILED, reason=self.reasons[reason])
+        return self.move(self.start(order), AttemptStatus.FAILED, reason=self.reasons[reason])

@@ -31,6 +31,8 @@
   </dl>
   {% endif %}
   {% endfor %}
+  {% if attempt.has_cargo_left %}<p class="notice cargo-note">Груз у курьера, еще не сдан</p>
+  {% elif attempt.cargo_returned_at %}<p class="muted cargo-note">Груз сдан {{ attempt.cargo_returned_at|date:"d.m.Y H:i" }}</p>{% endif %}
   {% if attempt.proof %}
   <a href="{% url 'delivery_photo' order.pk attempt.pk %}"><img class="photo" src="{% url 'delivery_photo' order.pk attempt.pk %}" alt="Фото вручения"></a>
   {% if attempt.proof.latitude is not None %}<p class="muted">Координаты: {{ attempt.proof.latitude }}, {{ attempt.proof.longitude }}</p>{% endif %}
