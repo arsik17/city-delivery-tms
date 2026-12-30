@@ -1,4 +1,4 @@
-from datetime import datetime, time, timedelta
+from datetime import UTC, datetime, time, timedelta
 from secrets import randbelow
 
 from django.core.exceptions import PermissionDenied
@@ -162,4 +162,4 @@ def _new_code():
 
 
 def _to_json(value):
-    return value.isoformat() if isinstance(value, datetime) else value
+    return value.astimezone(UTC).isoformat() if isinstance(value, datetime) else value
