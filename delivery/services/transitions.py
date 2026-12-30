@@ -79,8 +79,8 @@ def change_attempt_status(user, attempt_id, to_status, reason=None, proof=None):
         if to_status == AttemptStatus.DELIVERED:
             error = _check_proof(order, proof)
         elif to_status == AttemptStatus.FAILED:
-            picked_up = attempt.status == AttemptStatus.IN_TRANSIT
-            _check_reason(reason, ReasonScope.DELIVERY if picked_up else ReasonScope.PICKUP)
+            on_the_way = attempt.status == AttemptStatus.IN_TRANSIT
+            _check_reason(reason, ReasonScope.DELIVERY if on_the_way else ReasonScope.PICKUP)
 
         if error is None:
             _set_attempt_status(user, order, attempt, to_status, reason)
