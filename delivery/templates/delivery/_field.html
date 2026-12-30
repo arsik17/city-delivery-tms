@@ -1,0 +1,5 @@
+<div class="field{% if field.errors %} invalid{% endif %}">
+  <label for="{{ field.id_for_label }}">{{ field.label|capfirst }}{% if not field.field.required %} <small>необязательно</small>{% endif %}</label>
+  {{ field }}
+  {% for error in field.errors %}<p class="error">{{ error }}</p>{% endfor %}
+</div>

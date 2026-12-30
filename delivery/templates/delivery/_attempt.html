@@ -1,0 +1,38 @@
+{% load static %}
+<section class="panel">
+  <div class="attempt-head">
+    <h3>Попытка {{ attempt.number }}, {{ attempt.courier }}</h3>
+    {% if attempt.status == "failed" or attempt.status == "withdrawn" %}<span class="problem">{{ last.reason }}</span>
+    {% elif attempt.status == "delivered" %}<span class="muted">за {{ attempt.assigned_at|timesince:last.changed_at }}</span>
+    {% else %}<span class="muted">{{ attempt.get_status_display }} уже {{ last.changed_at|timesince }}</span>{% endif %}
+  </div>
+  <ol class="steps">
+    {% for step in steps %}
+    <li class="step {{ step.state }}" data-item="{{ attempt.pk }}-{{ step.status }}-{{ step.state }}">
+      {% if step.entry %}
+      <button type="button" class="step-body" id="step-{{ step.entry.pk }}" data-step aria-controls="details-{{ step.entry.pk }}" aria-expanded="{% if step.state != 'done' or forloop.last %}true{% else %}false{% endif %}">
+        <span class="dot"><svg aria-hidden="true"><use href="{% static 'delivery/icons.svg' %}#{{ step.status }}"/></svg></span>
+        {{ step.label|capfirst }}<small>{{ step.entry.changed_at|date:"H:i" }}</small>
+      </button>
+      {% else %}
+      <span class="step-body"><span class="dot"><svg aria-hidden="true"><use href="{% static 'delivery/icons.svg' %}#{{ step.status }}"/></svg></span>
+      {{ step.label|capfirst }}</span>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ol>
+  {% for step in steps %}
+  {% if step.entry %}
+  <dl class="step-details" id="details-{{ step.entry.pk }}" {% if step.state == "done" and not forloop.last %}hidden{% endif %}>
+    <dt>{{ step.label|capfirst }}</dt><dd>{{ step.entry.changed_at|date:"d.m.Y H:i" }}</dd>
+    <dt>Кто отметил</dt><dd>{{ step.entry.changed_by }}</dd>
+    {% if step.previous %}<dt>После прошлого шага</dt><dd>{{ step.previous.changed_at|timesince:step.entry.changed_at }}</dd>{% endif %}
+    {% if step.entry.reason %}<dt>Причина</dt><dd>{{ step.entry.reason }}</dd>{% endif %}
+  </dl>
+  {% endif %}
+  {% endfor %}
+  {% if attempt.proof %}
+  <a href="{% url 'delivery_photo' order.pk attempt.pk %}"><img class="photo" src="{% url 'delivery_photo' order.pk attempt.pk %}" alt="Фото вручения"></a>
+  {% if attempt.proof.latitude is not None %}<p class="muted">Координаты: {{ attempt.proof.latitude }}, {{ attempt.proof.longitude }}</p>{% endif %}
+  {% endif %}
+</section>

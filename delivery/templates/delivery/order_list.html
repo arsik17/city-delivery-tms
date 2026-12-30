@@ -1,0 +1,61 @@
+{% extends "delivery/base.html" %}
+{% load static %}
+{% block title %}Заявки{% endblock %}
+{% block scripts %}<script src="{% static 'delivery/live.js' %}" defer></script>{% endblock %}
+{% block content %}
+<div class="head">
+  <h1>Заявки</h1>
+  <span class="live-state" id="live-state"></span>
+  {% if "order.create" in capabilities %}<a class="button" href="{% url 'order_create' %}">{% include "delivery/_icon.html" with name="plus" %}Создать заявку</a>{% endif %}
+</div>
+{% include "delivery/_counters.html" %}
+<form method="get" class="filters">
+  {% for field in form %}
+  <div class="field filter-{{ field.name }}"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}</div>
+  {% endfor %}
+  <button>{% include "delivery/_icon.html" with name="search" %}Найти</button>
+  <a href="{% url 'orders' %}">Сбросить</a>
+</form>
+<div id="orders" data-live>
+{% if rows %}
+<p class="muted">Найдено {{ page.paginator.count }} из {{ counters.all }}{% if page.paginator.num_pages > 1 %}, на странице до {{ page.paginator.per_page }}{% endif %}</p>
+<div class="scroll">
+<table>
+  <thead><tr><th>Номер</th><th>Куда</th><th>Окно доставки</th><th>Отправитель</th><th>Доставка</th><th>Статус</th></tr></thead>
+  <tbody>
+  {% for order, attempt, steps in rows %}
+    <tr data-item="{{ order.pk }}-{{ order.status }}-{{ attempt.pk }}-{{ attempt.status }}">
+      <td><a class="number" id="order-{{ order.pk }}" href="{% url 'order' order.pk %}">{{ order.number }}</a></td>
+      <td>{{ order.delivery_address }}<small>{{ order.recipient_name }}</small></td>
+      <td class="nowrap">{{ order.window_start|date:"d.m.Y" }}<small>{{ order.window_start|date:"H:i" }} до {{ order.window_end|date:"H:i" }}</small></td>
+      <td>{{ order.sender }}</td>
+      <td class="progress">
+        {% if attempt %}
+        <strong>{{ attempt.get_status_display|capfirst }}</strong>{% if attempt.number > 1 %} <span class="muted">попытка {{ attempt.number }}</span>{% endif %}
+        <div class="route" aria-hidden="true">{% for step in steps %}<span class="stop {{ step.state }}" data-tip="{{ step.label|capfirst }}{% if step.entry %}, {{ step.entry.changed_at|date:'d.m H:i' }}{% else %}{% endif %}"><svg><use href="{% static 'delivery/icons.svg' %}#{{ step.status }}"/></svg></span>{% endfor %}</div>
+        <small>{{ attempt.courier }}</small>
+        {% else %}<span class="muted">Курьер не назначен</span>{% endif %}
+      </td>
+      <td><div class="badges">
+        <span class="status {{ order.status }}">{{ order.get_status_display }}</span>
+        {% if order.is_overdue %}<span class="problem">просрочена</span>{% endif %}
+        {% if order.needs_attempt %}<span class="problem">нужна новая попытка</span>{% endif %}
+        {% if order.courier_disabled %}<span class="problem">курьер отключен</span>{% endif %}
+      </div></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% if page.paginator.num_pages > 1 %}
+<nav class="pages" aria-label="Страницы">
+  {% if page.has_previous %}<a href="{% querystring page=page.previous_page_number %}">{% include "delivery/_icon.html" with name="back" %}Назад</a>{% endif %}
+  <span>Страница {{ page.number }} из {{ page.paginator.num_pages }}</span>
+  {% if page.has_next %}<a href="{% querystring page=page.next_page_number %}">Вперед{% include "delivery/_icon.html" with name="next" %}</a>{% endif %}
+</nav>
+{% endif %}
+{% else %}
+<p class="empty">Заявок с такими условиями нет.</p>
+{% endif %}
+</div>
+{% endblock %}

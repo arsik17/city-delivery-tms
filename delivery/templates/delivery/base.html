@@ -1,0 +1,32 @@
+{% load static %}<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Доставка по городу{% endblock %}</title>
+  <link rel="icon" href="{% static 'delivery/favicon.svg' %}">
+  <link rel="stylesheet" href="{% static 'delivery/main.css' %}">
+  <script src="{% static 'delivery/page.js' %}" defer></script>
+  {% block scripts %}{% endblock %}
+</head>
+<body>
+  {% if user.is_authenticated %}
+  <header class="top">
+    <a class="brand" href="/">Доставка по городу</a>
+    <nav>
+      {% if "order.view_all" in capabilities %}
+      <a href="{% url 'orders' %}" {% if nav == "orders" %}aria-current="page"{% endif %}>Заявки</a>
+      {% endif %}
+    </nav>
+    <div class="who">
+      <span>{{ user.name }}<small>{{ user.role }}</small></span>
+      <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="exit">{% include "delivery/_icon.html" with name="exit" %}Выйти</button></form>
+    </div>
+  </header>
+  {% endif %}
+  <main>
+    {% for message in messages %}<p class="message {{ message.tags }}" role="status">{{ message }}</p>{% endfor %}
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

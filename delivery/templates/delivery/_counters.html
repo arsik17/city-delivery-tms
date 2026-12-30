@@ -1,0 +1,7 @@
+<nav class="tiles" id="counters" data-live aria-label="Быстрый выбор заявок">
+  <a class="tile" href="{% url 'orders' %}" {% if tile == "all" %}aria-current="true"{% endif %}><span>Все заявки</span><b>{{ counters.all }}</b><small>за все время</small></a>
+  <a class="tile" href="{% url 'orders' %}?status=created" {% if tile == "created" %}aria-current="true"{% endif %}><span>Ждут курьера</span><b>{{ counters.created }}</b><small>курьера еще нет</small></a>
+  <a class="tile" href="{% url 'orders' %}?status=in_progress" {% if tile == "in_progress" %}aria-current="true"{% endif %}><span>В работе</span><b>{{ counters.in_progress }}</b><small>попытка уже была</small></a>
+  <a class="tile good" href="{% url 'orders' %}?status=delivered&amp;day={{ today|date:'Y-m-d' }}" {% if tile == "delivered" %}aria-current="true"{% endif %}><span>Доставлены</span><b>{{ counters.delivered }}</b><small>из заявок на сегодня</small></a>
+  <a class="tile{% if counters.problems %} bad{% endif %}" href="{% url 'orders' %}?problems=on" {% if tile == "problems" %}aria-current="true"{% endif %}><span>Проблемные</span><b>{{ counters.problems }}</b><small>нужно решение</small></a>
+</nav>
