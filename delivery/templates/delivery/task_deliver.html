@@ -30,5 +30,6 @@
   <div id="place-block" data-keep>{{ form.latitude }}{{ form.longitude }}<p class="muted" id="place-text">Место не отмечено, вручить можно и без него</p></div>
   <div class="bar"><button class="big">{% include "delivery/_icon.html" with name="delivered" %}Подтвердить вручение</button></div>
 </form>
+{% include "delivery/_support.html" %}
 </div>
 {% endblock %}

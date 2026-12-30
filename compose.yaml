@@ -21,6 +21,7 @@ services:
     environment:
       SECRET_KEY: ${SECRET_KEY:?fill in .env, see README.md}
       SEED_PASSWORD: ${SEED_PASSWORD:-}
+      SUPPORT_PHONE: ${SUPPORT_PHONE:-}
       DEBUG: "1"
       ALLOWED_HOSTS: localhost,127.0.0.1
       FAILED_ATTEMPTS_LIMIT: ${FAILED_ATTEMPTS_LIMIT:-3}

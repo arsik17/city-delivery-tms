@@ -1,0 +1,7 @@
+{% if support_digits %}
+<section class="support" aria-label="Связь с диспетчером">
+  <span class="muted">Вопрос диспетчеру</span>
+  <a class="button quiet" href="tel:+{{ support_digits }}">{% include "delivery/_icon.html" with name="phone" %}Позвонить</a>
+  <a class="button quiet" href="https://wa.me/{{ support_digits }}" target="_blank" rel="noopener noreferrer">{% include "delivery/_icon.html" with name="chat" %}WhatsApp</a>
+</section>
+{% endif %}

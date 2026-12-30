@@ -193,6 +193,9 @@ button:disabled { opacity: 0.6; cursor: default; }
 .tabs .bad { color: var(--trouble); }
 .tabs [aria-current] { background: var(--brand); color: #fff; }
 .tabs .bad[aria-current] { background: var(--trouble); }
+.support { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 20px; }
+.support .muted { grid-column: 1 / -1; }
+.support .button { min-height: 48px; }
 .phone .steps { margin: 0 0 12px; }
 .phone .code-line { gap: 10px; margin: 0; }
 .confirm { width: calc(100% - 32px); }
