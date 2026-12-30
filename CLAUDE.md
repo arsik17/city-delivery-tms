@@ -32,6 +32,13 @@ delivery/
 
 Весь код живет в одном приложении `delivery`.
 
+## Команды
+
+- Запуск: `docker compose up`, перед первым запуском создать `.env` по README.md
+- Линтер: `docker compose exec web ruff check .`
+- Форматтер: `docker compose exec web ruff format .`
+- Миграции: `docker compose exec web python manage.py makemigrations`
+
 ## Объем
 
 Все, чего нет в этом разделе, не добавлять без согласования.
