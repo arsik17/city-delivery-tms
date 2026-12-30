@@ -111,10 +111,14 @@ def counters(orders, day):
     return counts
 
 
+def day_bounds(day):
+    start = timezone.make_aware(datetime.combine(day, time.min))
+    return start, timezone.make_aware(datetime.combine(day + timedelta(days=1), time.min))
+
+
 def for_day(orders, day):
     """Orders whose window starts on this day in local time."""
-    start = timezone.make_aware(datetime.combine(day, time.min))
-    end = timezone.make_aware(datetime.combine(day + timedelta(days=1), time.min))
+    start, end = day_bounds(day)
     return orders.filter(window_start__gte=start, window_start__lt=end)
 
 
