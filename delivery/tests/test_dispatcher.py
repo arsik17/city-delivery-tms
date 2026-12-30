@@ -423,6 +423,13 @@ class OrderTests(DispatcherTestCase):
             [(self.courier.pk, "withdrawn"), (self.other_courier.pk, "assigned")],
         )
 
+    def test_repeated_assignment_succeeds_and_writes_nothing(self):
+        for _ in range(2):
+            data = {"courier": self.courier.pk}
+            response = self.client.post(self.url("order_assign"), data, follow=True)
+            self.assertContains(response, "Курьер назначен")
+        self.assertEqual(self.order.attempts.get().history.count(), 1)
+
     def test_cancel_needs_a_reason(self):
         self.client.post(self.url("order_cancel"))
         self.order.refresh_from_db()

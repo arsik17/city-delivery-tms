@@ -121,7 +121,9 @@ class AssignForm(forms.Form):
         super().__init__(*args, **kwargs)
         couriers = users_with("attempt.perform").filter(is_active=True)
         active = order.attempts.filter(status__in=ACTIVE_ATTEMPT_STATUSES).first()
-        if active:
+        # a repeated request names the courier who is already assigned, it needs no reason
+        is_repeated = active and self.data.get("courier") == str(active.courier_id)
+        if active and not is_repeated:
             couriers = couriers.exclude(pk=active.courier_id)
         else:
             del self.fields["reason"]
