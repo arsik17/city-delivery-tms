@@ -1,0 +1,69 @@
+name: review
+
+on: pull_request
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    # pull requests from forks get no secrets, so there is nothing to run
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # the merge commit and its parents are enough for the diff
+          fetch-depth: 2
+          persist-credentials: false
+
+      - name: Collect rules, checklist and diff
+        # rules come from the base branch, the pull request version is used only if the
+        # base has none. Changes to this workflow itself still need a human review
+        run: |
+          from_base() { git show "HEAD^1:$1" 2> /dev/null || cat "$1"; }
+          {
+            echo "<rules>"; from_base CLAUDE.md; echo "</rules>"
+            echo "<checklist>"; from_base .github/review-checklist.md; echo "</checklist>"
+            echo "<diff>"
+            echo "Changed files, uv.lock is listed but its content is left out:"
+            git diff --stat HEAD^1 HEAD
+            git diff HEAD^1 HEAD -- . ':!uv.lock'
+            echo "</diff>"
+          } > "$RUNNER_TEMP/input.txt"
+          from_base .github/review-prompt.md > "$RUNNER_TEMP/prompt.md"
+
+      - name: Install Claude Code
+        run: npm install --global --silent @anthropic-ai/claude-code@2.1.358
+
+      - name: Review
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        # an empty folder, no tools and --bare: the model sees only the input
+        run: |
+          mkdir "$RUNNER_TEMP/empty" && cd "$RUNNER_TEMP/empty"
+          claude --bare --print --tools "" --no-session-persistence \
+            --model claude-opus-5-6 --max-turns 1 --max-budget-usd 1 \
+            --system-prompt "$(cat ../prompt.md)" --output-format json \
+            < ../input.txt > ../result.json || true
+          jq '{is_error, subtype, num_turns, total_cost_usd}' ../result.json
+          jq --exit-status '.is_error == false' ../result.json > /dev/null \
+            || { jq --raw-output '.result' ../result.json; exit 1; }
+          {
+            echo "Reviewed commit: ${{ github.event.pull_request.head.sha }}"
+            echo
+            jq --raw-output '.result' ../result.json
+          } > ../review.md
+
+      - name: Comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh pr comment ${{ github.event.pull_request.number }} --repo ${{ github.repository }} \
+            --edit-last --create-if-none --body-file "$RUNNER_TEMP/review.md"
