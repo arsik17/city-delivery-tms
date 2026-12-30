@@ -39,6 +39,8 @@ REASONS = {
     "other_courier": ("Передано другому курьеру", ReasonScope.WITHDRAWAL, False),
     "by_customer": ("Отменено заказчиком", ReasonScope.CANCELLATION, False),
     "mistake": ("Создана по ошибке", ReasonScope.CANCELLATION, False),
+    "no_code": ("Получатель не может назвать код", ReasonScope.CODE_WAIVER, False),
+    "other_person": ("Груз принимает другой человек", ReasonScope.CODE_WAIVER, False),
 }
 
 ON_THE_WAY = [AttemptStatus.ACCEPTED, AttemptStatus.PICKED_UP, AttemptStatus.IN_TRANSIT]
@@ -78,7 +80,7 @@ class Command(BaseCommand):
 
     def create_orders(self):
         self.order("client1", "Айгерим Примерова", "ул. Примерная, 1", days=0)
-        self.order("client2", "Болат Примеров", "ул. Примерная, 2", days=1)
+        self.order("client2", "Болат Примеров", "ул. Примерная, 2", days=1, code_required=False)
 
         self.assign(self.order("client1", "Вера Примерова", "ул. Тестовая, 3"))
 
@@ -118,7 +120,7 @@ class Command(BaseCommand):
         self.start(cancelled)
         cancel_order(self.users["dispatcher"], cancelled.pk, self.reasons["by_customer"])
 
-    def order(self, sender, recipient, address, days=0):
+    def order(self, sender, recipient, address, days=0, code_required=True):
         today = timezone.localtime().replace(hour=10, minute=0, second=0, microsecond=0)
         start = today + timedelta(days=days)
         return create_order(
@@ -134,6 +136,7 @@ class Command(BaseCommand):
             length_cm=30,
             width_cm=20,
             height_cm=15,
+            code_required=code_required,
         )
 
     def assign(self, order, courier="courier1", reason=None):

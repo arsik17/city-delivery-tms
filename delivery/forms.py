@@ -61,6 +61,7 @@ class OrderCreateForm(OrderEditForm):
             "width_cm",
             "height_cm",
             "comment",
+            "code_required",
         ]
         widgets = OrderEditForm.Meta.widgets | {"comment": forms.Textarea(attrs={"rows": 3})}
 
@@ -140,6 +141,14 @@ class CancelForm(forms.Form):
     )
 
 
+class WaiveCodeForm(forms.Form):
+    reason = forms.ModelChoiceField(
+        label="Причина",
+        queryset=FailureReason.objects.filter(applies_to=ReasonScope.CODE_WAIVER),
+        empty_label="Выберите причину",
+    )
+
+
 class DeliveryForm(forms.Form):
     code = forms.CharField(
         label="Код от получателя",
@@ -175,6 +184,11 @@ class DeliveryForm(forms.Form):
         widget=forms.HiddenInput,
     )
 
+    def __init__(self, code_required, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if not code_required:
+            del self.fields["code"]
+
     def clean_photo(self):
         try:
             return clean_photo(self.cleaned_data["photo"])
@@ -183,6 +197,7 @@ class DeliveryForm(forms.Form):
 
     def clean(self):
         data = super().clean()
+        data.setdefault("code", "")
         place = [data.get("latitude"), data.get("longitude")]
         if None in place:
             # a bad or missing place must not stop the delivery

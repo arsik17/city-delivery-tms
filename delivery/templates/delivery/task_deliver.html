@@ -1,7 +1,7 @@
 {% extends "delivery/base.html" %}
 {% load static %}
 {% block title %}Вручение {{ order.number }}{% endblock %}
-{% block scripts %}<script src="{% static 'delivery/deliver.js' %}" defer></script>{% endblock %}
+{% block scripts %}<script src="{% static 'delivery/deliver.js' %}" defer></script><script src="{% static 'delivery/live.js' %}" defer></script>{% endblock %}
 {% block content %}
 <div class="phone">
 {% url 'task' task.pk as task_url %}{% include "delivery/_back.html" with url=task_url label="К заданию" %}
@@ -9,8 +9,15 @@
 <form method="post" enctype="multipart/form-data" data-send>
   {% csrf_token %}
   {% for error in form.non_field_errors %}<p class="message error">{{ error }}</p>{% endfor %}
-  {% if code_locked %}<p class="message error">Код заблокирован после неверных вводов. Попросите у диспетчера новый.</p>{% endif %}
-  <div class="code-field">{% include "delivery/_field.html" with field=form.code %}</div>
+  <div id="code-block" data-live data-version="{% if form.code %}code{% else %}photo{% endif %}-{{ code_locked }}">
+  {% if form.code %}
+    {% if code_locked %}<p class="message error">Код заблокирован после неверных вводов. Попросите у диспетчера новый.</p>{% endif %}
+    <div class="code-field">{% include "delivery/_field.html" with field=form.code %}</div>
+    <p class="muted">Получатель не может назвать код? Позвоните диспетчеру, он разрешит вручить без кода.</p>
+  {% else %}
+    <p class="notice">Код не нужен, сделайте фото.</p>
+  {% endif %}
+  </div>
   <div class="field{% if form.photo.errors %} invalid{% endif %}">
     <div id="photo-block" data-keep>
       <label class="shot" for="{{ form.photo.id_for_label }}">{% include "delivery/_icon.html" with name="camera" %}<span id="photo-text">Сделать фото</span></label>

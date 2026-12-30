@@ -37,12 +37,14 @@ class ReasonScope(models.TextChoices):
     DELIVERY = "delivery", "вручение"
     WITHDRAWAL = "withdrawal", "снятие попытки"
     CANCELLATION = "cancellation", "отмена заявки"
+    CODE_WAIVER = "code_waiver", "вручение без кода"
 
 
 class AuditEvent(models.TextChoices):
     CREATED = "created", "создана"
     EDITED = "edited", "изменена"
     CODE_REISSUED = "code_reissued", "выдан новый код"
+    CODE_WAIVED = "code_waived", "разрешено вручить без кода"
     CANCELLED = "cancelled", "отменена"
     RETURNED = "returned", "возвращена отправителю"
 
@@ -108,6 +110,7 @@ class Order(models.Model):
     status = models.CharField(
         "статус", max_length=20, choices=OrderStatus.choices, default=OrderStatus.CREATED
     )
+    code_required = models.BooleanField("нужен код от получателя", default=True)
     confirmation_code = models.CharField("код подтверждения", max_length=4)
     code_failures = models.PositiveSmallIntegerField("неверных вводов кода", default=0)
     created_at = models.DateTimeField("создана", auto_now_add=True)
@@ -274,7 +277,9 @@ class AuditLog(models.Model):
             ),
             models.CheckConstraint(
                 name="audit_reason_required",
-                condition=~Q(event__in=[AuditEvent.CANCELLED, AuditEvent.RETURNED])
+                condition=~Q(
+                    event__in=[AuditEvent.CANCELLED, AuditEvent.RETURNED, AuditEvent.CODE_WAIVED]
+                )
                 | Q(reason__isnull=False),
             ),
         ]

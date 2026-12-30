@@ -31,6 +31,10 @@
     <div class="chips"><button type="button" class="chip" data-fill="length_cm=20&amp;width_cm=15&amp;height_cm=10">20 x 15 x 10 см</button><button type="button" class="chip" data-fill="length_cm=30&amp;width_cm=20&amp;height_cm=15">30 x 20 x 15 см</button><button type="button" class="chip" data-fill="length_cm=40&amp;width_cm=30&amp;height_cm=20">40 x 30 x 20 см</button><button type="button" class="chip" data-fill="length_cm=60&amp;width_cm=40&amp;height_cm=40">60 x 40 x 40 см</button></div></div>
     {% include "delivery/_field.html" with field=form.comment %}
   </section>
+  <section class="panel">
+    <h2>Вручение</h2>
+    <div class="check">{{ form.code_required }}<label for="{{ form.code_required.id_for_label }}">Нужен код от получателя<small>Без кода курьер подтверждает вручение только фото. Для ценного груза код оставьте.</small></label></div>
+  </section>
   {% endif %}
   <div class="actions">
     <button>{% if order %}{% include "delivery/_icon.html" with name="accepted" %}Сохранить{% else %}{% include "delivery/_icon.html" with name="plus" %}Создать заявку{% endif %}</button>

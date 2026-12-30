@@ -19,6 +19,7 @@ urlpatterns = [
     path("orders/<int:pk>/assign/", dispatcher.order_assign, name="order_assign"),
     path("orders/<int:pk>/cancel/", dispatcher.order_cancel, name="order_cancel"),
     path("orders/<int:pk>/code/", dispatcher.order_code, name="order_code"),
+    path("orders/<int:pk>/waive-code/", dispatcher.order_waive_code, name="order_waive_code"),
     path(
         "orders/<int:pk>/photo/<int:attempt_pk>/", dispatcher.delivery_photo, name="delivery_photo"
     ),

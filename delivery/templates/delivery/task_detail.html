@@ -5,7 +5,7 @@
 {% block content %}
 <div class="phone">
 {% url 'tasks' as list_url %}{% include "delivery/_back.html" with url=list_url label="К заданиям" to_list=True %}
-<div id="task" data-live data-version="{{ task.status }}-{{ task.has_cargo_left }}">
+<div id="task" data-live data-version="{{ order.code_required }}-{{ task.status }}-{{ task.has_cargo_left }}">
 <div class="head"><div class="code-line"><h1>Заявка {{ order.number }}</h1>{% include "delivery/_copy.html" with value=order.number label="Скопировать номер" %}</div><span class="status {{ task.status }}">{{ task.get_status_display }}</span></div>
 <ol class="steps">{% for step in steps %}
   <li class="step {{ step.state }}" data-item="{{ step.status }}-{{ step.state }}"><span class="step-body"><span class="dot"><svg aria-hidden="true"><use href="{% static 'delivery/icons.svg' %}#{{ step.status }}"/></svg></span>{{ step.label|capfirst }}{% if step.entry %}<small>{{ step.entry.changed_at|date:"H:i" }}</small>{% endif %}</span></li>{% endfor %}
@@ -26,7 +26,7 @@
   <a class="button quiet call" href="tel:{{ order.recipient_phone|cut:" " }}">{% include "delivery/_icon.html" with name="phone" %}{{ order.recipient_phone }}</a>
   {% if order.comment %}<p class="notice">{{ order.comment|linebreaksbr }}</p>{% endif %}
 </section>
-<p class="muted">{{ order.weight_kg }} кг, {{ order.length_cm }} x {{ order.width_cm }} x {{ order.height_cm }} см</p>
+<p class="muted">{% if order.code_required %}Для вручения нужен код от получателя{% else %}Вручение без кода, только фото{% endif %}. {{ order.weight_kg }} кг, {{ order.length_cm }} x {{ order.width_cm }} x {{ order.height_cm }} см</p>
 <div class="bar">
   {% for status, move in one_tap %}
   <form method="post" data-send action="{% url 'task_move' task.pk %}">{% csrf_token %}<input type="hidden" name="status" value="{{ status }}">{% include "delivery/_confirm.html" with id="confirm-move" icon=status %}</form>

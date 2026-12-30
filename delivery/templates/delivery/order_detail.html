@@ -18,6 +18,7 @@
         <dt>Откуда забрать</dt><dd>{{ order.pickup_address }}</dd>
         <dt>Отправитель</dt><dd>{{ order.sender }}</dd>
         <dt>Груз</dt><dd>{{ order.weight_kg }} кг, {{ order.length_cm }} x {{ order.width_cm }} x {{ order.height_cm }} см</dd>
+        <dt>Вручение</dt><dd>{% if order.code_required %}По коду и фото{% else %}По фото, без кода{% endif %}</dd>
         {% if order.comment %}<dt>Комментарий</dt><dd>{{ order.comment|linebreaksbr }}</dd>{% endif %}
       </dl>
     </section>
@@ -46,7 +47,7 @@
   </div>
 
   {% if is_open %}
-  <aside id="order-actions" data-live data-version="{{ active.pk }}-{{ cargo_holder.pk }}-{{ active.status }}-{{ order.code_failures }}-{{ audit|length }}">
+  <aside id="order-actions" data-live data-version="{{ order.code_required }}-{{ active.pk }}-{{ cargo_holder.pk }}-{{ active.status }}-{{ order.code_failures }}-{{ audit|length }}">
     {% if "attempt.assign" in capabilities %}
     <form method="post" data-send action="{% url 'order_assign' order.pk %}" class="panel">
       <h2>{% if active %}Сменить курьера{% else %}Назначить курьера{% endif %}</h2>
@@ -57,18 +58,37 @@
     </form>
     {% endif %}
     {% if "order.manage_code" in capabilities %}
-    <form method="post" data-send action="{% url 'order_code' order.pk %}" class="panel">
+    <section class="panel">
       <h2>Код для получателя</h2>
+      {% if order.code_required %}
       <div class="code-line"><p class="code">{{ order.confirmation_code }}</p>{% include "delivery/_copy.html" with value=order.confirmation_code label="Скопировать код" %}</div>
       {% if code_locked %}<p class="problem">Код заблокирован после неверных вводов</p>
       {% elif order.code_failures %}<p class="muted">Неверных вводов: {{ order.code_failures }}</p>{% endif %}
-      {% csrf_token %}<button type="button" class="quiet" data-dialog="new-code">{% include "delivery/_icon.html" with name="refresh" %}Выдать новый код</button>
-      <dialog id="new-code" aria-labelledby="new-code-title">
-        <h2 id="new-code-title">Выдать новый код?</h2>
-        <p>Код {{ order.confirmation_code }} сразу перестанет действовать. Новый нужно сообщить получателю.</p>
-        <div class="actions"><button>Выдать новый код</button><button type="button" class="quiet" data-close>Оставить прежний</button></div>
+      <div class="stack">
+        <button type="button" class="quiet" data-dialog="new-code">{% include "delivery/_icon.html" with name="refresh" %}Выдать новый код</button>
+        <button type="button" class="quiet" data-dialog="waive-code">{% include "delivery/_icon.html" with name="camera" %}Разрешить без кода</button>
+      </div>
+      <dialog id="waive-code" aria-labelledby="waive-code-title">
+        <form method="post" data-send action="{% url 'order_waive_code' order.pk %}">
+          <h2 id="waive-code-title">Разрешить вручение без кода?</h2>
+          <p>Курьер вручит груз по одному фото. Сначала позвоните получателю и убедитесь, что курьер у него.</p>
+          {% csrf_token %}{% include "delivery/_fields.html" with form=waive_form %}
+          <div class="actions"><button>Разрешить</button><button type="button" class="quiet" data-close>Нет, нужен код</button></div>
+        </form>
       </dialog>
-    </form>
+      {% else %}
+      <p>Код не нужен, курьер вручит груз по фото.</p>
+      <button type="button" class="quiet" data-dialog="new-code">{% include "delivery/_icon.html" with name="refresh" %}Требовать код</button>
+      {% endif %}
+      <dialog id="new-code" aria-labelledby="new-code-title">
+        <form method="post" data-send action="{% url 'order_code' order.pk %}">
+          {% csrf_token %}
+          <h2 id="new-code-title">Выдать новый код?</h2>
+          <p>{% if order.code_required %}Код {{ order.confirmation_code }} сразу перестанет действовать.{% else %}Без кода вручить будет нельзя.{% endif %} Новый код нужно сообщить получателю.</p>
+          <div class="actions"><button>Выдать новый код</button><button type="button" class="quiet" data-close>Оставить как есть</button></div>
+        </form>
+      </dialog>
+    </section>
     {% endif %}
     {% if "order.cancel" in capabilities %}
     <form method="post" data-send action="{% url 'order_cancel' order.pk %}" class="panel">
