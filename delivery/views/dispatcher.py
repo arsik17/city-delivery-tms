@@ -21,7 +21,6 @@ from delivery.forms import (
 from delivery.models import (
     ACTIVE_ATTEMPT_STATUSES,
     OPEN_ORDER_STATUSES,
-    AttemptStatus,
     DeliveryAttempt,
     Order,
     OrderStatus,
@@ -29,7 +28,7 @@ from delivery.models import (
 )
 from delivery.services import orders
 from delivery.services.permissions import require, visible_orders
-from delivery.services.tasks import with_cargo_left
+from delivery.services.tasks import WITH_CARGO, with_cargo_left
 from delivery.services.transitions import (
     CODE_FAILURES_LIMIT,
     TransitionError,
@@ -40,7 +39,6 @@ from delivery.views.steps import attempt_steps, last_change
 
 PAGE_SIZE = 25
 WINDOW_HOURS = [(10, 14), (14, 18), (18, 22)]
-CARGO_STATUSES = [AttemptStatus.PICKED_UP, AttemptStatus.IN_TRANSIT]
 
 
 def order_action(view):
@@ -122,7 +120,7 @@ def order_detail(request, pk):
             "active": active,
             "is_open": is_open,
             "cargo_holder": next((a.courier for a in attempts if a.has_cargo_left), None),
-            "has_cargo": active and active.status in CARGO_STATUSES,
+            "has_cargo": active and active.status in WITH_CARGO,
             "code_locked": order.code_failures >= CODE_FAILURES_LIMIT,
             "audit": [(entry, _describe_changes(entry)) for entry in audit],
             "assign_form": AssignForm(order, auto_id="assign_%s"),
