@@ -12,6 +12,7 @@ from delivery.services.transitions import (
     assign_courier,
     cancel_order,
     change_attempt_status,
+    reassign_all,
 )
 from delivery.tests.factories import create_order, create_reason, create_user
 
@@ -20,6 +21,7 @@ class TransitionTests(TestCase):
     @classmethod
     def setUpTestData(cls):
         cls.dispatcher = create_user("dispatcher", "dispatcher")
+        cls.supervisor = create_user("supervisor", "supervisor")
         cls.courier = create_user("courier", "courier")
         cls.other_courier = create_user("other", "courier")
         cls.client_user = create_user("client", "client")
@@ -182,6 +184,44 @@ class TransitionTests(TestCase):
         self.assertEqual((first.status, second.status, second.number), ("withdrawn", "assigned", 2))
         self.assertEqual(first.history.get(to_status="withdrawn").reason, self.sick)
 
+    def test_all_tasks_of_a_courier_are_reassigned(self):
+        in_transit = self.in_transit()
+        second = create_order(self.client_user)
+        assign_courier(self.dispatcher, second.pk, self.courier)
+        foreign = create_order(self.client_user)
+        untouched = assign_courier(self.dispatcher, foreign.pk, self.other_courier)
+        moved = reassign_all(self.supervisor, self.courier, self.other_courier, self.sick)
+        self.assertEqual(moved, 2)
+        for order in [self.order, second]:
+            old, new = order.attempts.order_by("number")
+            self.assertEqual((old.status, new.status), ("withdrawn", "assigned"))
+            self.assertEqual((new.courier, new.assigned_by), (self.other_courier, self.supervisor))
+            self.assertEqual(old.history.latest("pk").reason, self.sick)
+        self.assertEqual(in_transit.order.attempts.count(), 2)
+        self.assertEqual(foreign.attempts.get(), untouched)
+        before = self.counts()
+        self.assertEqual(
+            reassign_all(self.supervisor, self.courier, self.other_courier, self.sick), 0
+        )
+        self.assertEqual(self.counts(), before)
+
+    def test_reassigning_everything_can_be_refused(self):
+        self.assign()
+        disabled = create_user("disabled", "courier")
+        disabled.is_active = False
+        for user in [self.dispatcher, self.courier, self.client_user]:
+            args = (user, self.courier, self.other_courier, self.sick)
+            self.assert_refused(PermissionDenied, reassign_all, *args)
+        for courier, reason in [
+            (self.courier, self.sick),
+            (self.client_user, self.sick),
+            (disabled, self.sick),
+            (self.other_courier, self.refused),
+            (self.other_courier, None),
+        ]:
+            args = (self.supervisor, self.courier, courier, reason)
+            self.assert_refused(TransitionError, reassign_all, *args)
+
     def test_cancel_withdraws_the_active_attempt(self):
         attempt = self.in_transit()
         self.assert_refused(
@@ -265,6 +305,27 @@ class CommitTests(TransactionTestCase):
             self.assertFalse(done.wait(0.5))
         thread.join(5)
         self.assertTrue(done.is_set())
+
+    def test_task_finished_during_the_wait_is_not_reassigned(self):
+        supervisor = create_user("supervisor", "supervisor")
+        other, sick = create_user("other", "courier"), create_reason("withdrawal")
+        moved = []
+
+        def reassign():
+            moved.append(reassign_all(supervisor, self.courier, other, sick))
+            connection.close()
+
+        thread = threading.Thread(target=reassign)
+        with transaction.atomic():
+            Order.objects.select_for_update().get(pk=self.order.pk)
+            thread.start()
+            thread.join(0.5)
+            self.assertTrue(thread.is_alive())
+            self.attempt.status = "failed"
+            self.attempt.save()
+        thread.join(5)
+        self.assertEqual(moved, [0])
+        self.assertEqual(self.order.attempts.count(), 1)
 
     def test_two_taps_at_once_write_one_row(self):
         barrier = threading.Barrier(2)

@@ -457,6 +457,12 @@ class OrderTests(DispatcherTestCase):
         with self.assertRaises(orders.OrderError):
             orders.waive_code(self.dispatcher, self.order.pk, create_reason("code_waiver"))
 
+    def test_workload_is_shown_when_a_courier_is_chosen(self):
+        assign_courier(self.dispatcher, create_order(self.sender).pk, self.courier)
+        page = self.client.get(self.url("order"))
+        self.assertContains(page, f"{self.courier.name} (1)")
+        self.assertContains(page, f"{self.other_courier.name} (0)")
+
     def test_assign_and_reassign(self):
         self.client.post(self.url("order_assign"), {"courier": self.courier.pk})
         other = {"courier": self.other_courier.pk}
