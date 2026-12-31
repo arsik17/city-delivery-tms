@@ -2,7 +2,7 @@
 {% block title %}{% if order %}Заявка {{ order.number }}{% else %}Новая заявка{% endif %}{% endblock %}
 {% block content %}
 {% if order %}{% url 'order' order.pk as back_url %}{% include "delivery/_back.html" with url=back_url label="К заявке" %}
-{% else %}{% url 'orders' as back_url %}{% include "delivery/_back.html" with url=back_url label="К списку заявок" to_list=True %}{% endif %}
+{% else %}{% if form.sender %}{% url 'orders' as back_url %}{% else %}{% url 'own_orders' as back_url %}{% endif %}{% include "delivery/_back.html" with url=back_url label="К списку заявок" to_list=True %}{% endif %}
 <h1>{% if order %}Адрес и окно заявки {{ order.number }}{% else %}Новая заявка{% endif %}</h1>
 <form method="post" class="order-form" data-send>
   {% csrf_token %}
@@ -10,8 +10,8 @@
   <section class="panel grid">{% include "delivery/_fields.html" %}{% include "delivery/_windows.html" %}</section>
   {% else %}
   <section class="panel grid">
-    <h2>Отправитель и получатель</h2>
-    {% include "delivery/_field.html" with field=form.sender %}
+    <h2>{% if form.sender %}Отправитель и получатель{% else %}Получатель{% endif %}</h2>
+    {% if form.sender %}{% include "delivery/_field.html" with field=form.sender %}{% endif %}
     {% include "delivery/_field.html" with field=form.recipient_name %}
     {% include "delivery/_field.html" with field=form.recipient_phone %}
   </section>
@@ -33,7 +33,7 @@
   </section>
   <section class="panel">
     <h2>Вручение</h2>
-    <div class="check">{{ form.code_required }}<label for="{{ form.code_required.id_for_label }}">Нужен код от получателя<small>Без кода курьер подтверждает вручение только фото. Для ценного груза код оставьте.</small></label></div>
+    <div class="check">{{ form.code_required }}<label for="{{ form.code_required.id_for_label }}">Нужен код от получателя<small>Без кода курьер подтверждает вручение только фото. Для ценного груза код оставьте.{% if not form.sender %} Код получателю сообщит диспетчер.{% endif %}</small></label></div>
   </section>
   {% endif %}
   <div class="actions">

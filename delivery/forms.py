@@ -54,10 +54,11 @@ class OrderEditForm(forms.ModelForm):
         return data
 
 
-class OrderCreateForm(OrderEditForm):
+class OwnOrderForm(OrderEditForm):
+    """An order of the user who fills the form in, the sender is not asked."""
+
     class Meta(OrderEditForm.Meta):
         fields = [
-            "sender",
             "recipient_name",
             "recipient_phone",
             "pickup_address",
@@ -75,8 +76,6 @@ class OrderCreateForm(OrderEditForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["sender"].queryset = users_with("order.view_own").filter(is_active=True)
-        self.fields["sender"].empty_label = "Выберите отправителя"
         self.fields["recipient_phone"].validators.append(
             RegexValidator(r"^\+?[0-9 ()-]{10,20}$", "Введите телефон, например +7 700 000 00 00")
         )
@@ -90,6 +89,16 @@ class OrderCreateForm(OrderEditForm):
                 MinValueValidator(minimum, "Значение должно быть больше нуля")
             )
             self.fields[name].widget.attrs["min"] = minimum
+
+
+class OrderCreateForm(OwnOrderForm):
+    class Meta(OwnOrderForm.Meta):
+        fields = ["sender", *OwnOrderForm.Meta.fields]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["sender"].queryset = users_with("order.view_own").filter(is_active=True)
+        self.fields["sender"].empty_label = "Выберите отправителя"
 
 
 class OrderFilterForm(forms.Form):
