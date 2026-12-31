@@ -1,7 +1,7 @@
 from django.contrib.auth.views import LoginView, LogoutView
 from django.urls import path
 
-from delivery.views import courier, dispatcher, supervisor
+from delivery.views import courier, dispatcher, report, supervisor
 from delivery.views.home import home
 
 urlpatterns = [
@@ -25,6 +25,8 @@ urlpatterns = [
     ),
     path("couriers/", supervisor.courier_list, name="couriers"),
     path("couriers/<int:pk>/reassign/", supervisor.courier_reassign, name="courier_reassign"),
+    path("report/", report.report, name="report"),
+    path("report/orders/", report.report_order_list, name="report_orders"),
     path("tasks/", courier.task_list, name="tasks"),
     path("tasks/<int:pk>/", courier.task_detail, name="task"),
     path("tasks/<int:pk>/move/", courier.task_move, name="task_move"),

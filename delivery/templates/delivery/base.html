@@ -20,6 +20,9 @@
       {% if "attempt.reassign_bulk" in capabilities %}
       <a href="{% url 'couriers' %}" {% if nav == "couriers" %}aria-current="page"{% endif %}>Курьеры</a>
       {% endif %}
+      {% if "report.view" in capabilities %}
+      <a href="{% url 'report' %}" {% if nav == "report" %}aria-current="page"{% endif %}>Отчет</a>
+      {% endif %}
       {% if "attempt.perform" in capabilities %}
       <a href="{% url 'tasks' %}" {% if nav == "tasks" %}aria-current="page"{% endif %}>Задания</a>
       {% endif %}

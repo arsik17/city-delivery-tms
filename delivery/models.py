@@ -198,6 +198,41 @@ class FailureReason(models.Model):
         return self.name
 
 
+class OrderOutcome(models.TextChoices):
+    ON_TIME = "on_time", "вручена вовремя"
+    LATE = "late", "вручена с опозданием"
+    OPEN = "open", "в работе"
+    RETURNED = "returned", "возвращена"
+    CANCELLED = "cancelled", "отменена"
+
+
+class OrderResult(models.Model):
+    """A database view with the outcome of every order, see migration 0006. Read only."""
+
+    order = models.OneToOneField(
+        Order,
+        on_delete=models.DO_NOTHING,
+        primary_key=True,
+        related_name="result",
+        verbose_name="заявка",
+    )
+    outcome = models.CharField("итог", max_length=20, choices=OrderOutcome.choices)
+    courier = models.ForeignKey(
+        User, on_delete=models.DO_NOTHING, related_name="+", null=True, verbose_name="курьер"
+    )
+    failed_trips = models.PositiveIntegerField("неудачных поездок")
+    last_reason = models.ForeignKey(
+        FailureReason,
+        on_delete=models.DO_NOTHING,
+        related_name="+",
+        null=True,
+        verbose_name="причина последней неудачной попытки",
+    )
+
+    class Meta:
+        managed = False
+
+
 class AttemptStatusHistory(models.Model):
     attempt = models.ForeignKey(
         DeliveryAttempt, on_delete=models.PROTECT, related_name="history", verbose_name="попытка"

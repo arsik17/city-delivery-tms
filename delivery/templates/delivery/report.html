@@ -1,0 +1,85 @@
+{% extends "delivery/base.html" %}
+{% block title %}Отчет{% endblock %}
+{% block content %}
+<div class="head"><h1>Отчет</h1></div>
+<nav class="chips period" aria-label="Готовые периоды">
+  {% for period in periods %}
+  <a class="chip" href="?first={{ period.first|date:'Y-m-d' }}&amp;last={{ period.last|date:'Y-m-d' }}" {% if period.first == first and period.last == last %}aria-current="true"{% endif %}>{{ period.name }}</a>
+  {% endfor %}
+</nav>
+<form method="get" class="filters">
+  {% include "delivery/_fields.html" %}
+  <button>Показать</button>
+</form>
+{% if totals.orders %}
+<section class="panel">
+  <h2>Всего заявок: {% include "delivery/_orders_link.html" with count=totals.orders %}</h2>
+  <p class="muted">Заявки, доставка которых запланирована на эти дни. Каждая посчитана один раз.</p>
+  <svg class="split" aria-hidden="true">{% for part in outcomes %}{% if part.count %}<rect class="{{ part.code }}" x="{{ part.start }}%" width="{{ part.width }}%" height="16"/>{% endif %}{% endfor %}</svg>
+  <ul class="legend">
+    {% for part in outcomes %}
+    <li><span class="mark {{ part.code }}"></span><b>{% include "delivery/_orders_link.html" with count=part.count outcome=part.code %}</b> {{ part.name }} <small>{{ part.share }}%{% if part.code == "open" and totals.overdue %}, из них просрочено {{ totals.overdue }}{% endif %}</small></li>
+    {% endfor %}
+  </ul>
+</section>
+
+<div class="tiles four">
+  <div class="tile"><span>Вручено</span><b>{{ totals.delivered_share }}%</b><small>{{ totals.delivered }} из {{ totals.orders }} заявок{% if totals.open %}, еще {{ totals.open }} в работе{% endif %}</small>
+    <small class="before">{% if earlier.orders %}было {{ earlier.delivered_share }}%, {{ earlier.delivered }} из {{ earlier.orders }}{% else %}раньше заявок нет{% endif %}</small></div>
+  <div class="tile"><span>Вовремя</span>
+    {% if totals.delivered %}<b>{{ totals.on_time_share }}%</b><small>{{ totals.on_time }} из {{ totals.delivered }} врученных</small>{% else %}<b class="long">нет данных</b><small>ничего не вручено</small>{% endif %}
+    <small class="before">{% if earlier.delivered %}было {{ earlier.on_time_share }}%, {{ earlier.on_time }} из {{ earlier.delivered }}{% else %}раньше врученных нет{% endif %}</small></div>
+  <div class="tile"><span>С первого раза</span>
+    {% if totals.delivered %}<b>{{ totals.first_trip_share }}%</b><small>{{ totals.first_trip }} из {{ totals.delivered }} врученных, без лишнего выезда к получателю</small>{% else %}<b class="long">нет данных</b><small>ничего не вручено</small>{% endif %}
+    <small class="before">{% if earlier.delivered %}было {{ earlier.first_trip_share }}%, {{ earlier.first_trip }} из {{ earlier.delivered }}{% else %}раньше врученных нет{% endif %}</small></div>
+  <div class="tile"><span>Среднее время в пути</span>
+    {% if totals.travel_time %}<b class="long">{{ totals.travel_time }}</b><small>от забора до вручения</small>{% else %}<b class="long">нет данных</b><small>ничего не вручено</small>{% endif %}
+    <small class="before">{% if earlier.travel_time %}было {{ earlier.travel_time }}{% else %}раньше врученных нет{% endif %}</small></div>
+</div>
+<p class="muted">«Было» это {{ earlier_dates.0|date:"d.m.Y" }}{% if earlier_dates.0 != earlier_dates.1 %} до {{ earlier_dates.1|date:"d.m.Y" }}{% endif %}, столько же дней.</p>
+
+{% if reasons %}
+<h2>Неудачные попытки доставки</h2>
+<p class="muted">Курьер взялся за доставку, но не смог забрать или вручить груз. После этого заявку можно отправить еще раз. Так было у {{ failed_orders }} из {{ totals.orders }} заявок, сейчас из них {% for name, count in failed_outcomes %}{% if count %}<span class="part">{{ name }}: {{ count }}</span>{% endif %}{% endfor %}</p>
+<div class="scroll">
+<table class="numbers">
+  <thead><tr><th>Почему не вручили в последний раз</th><th>Заявок</th><th>Доля</th></tr></thead>
+  <tbody>
+  {% for reason in reasons %}
+    <tr>
+      <td>{{ reason.name }}</td>
+      <td>{% include "delivery/_orders_link.html" with count=reason.orders %}</td>
+      <td><div class="share"><span>{{ reason.share }}%</span><svg aria-hidden="true"><rect width="{{ reason.share }}%" height="12" rx="4"/></svg></div></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endif %}
+
+<h2>Курьеры</h2>
+<p class="muted">Заявка записана на последнего назначенного курьера. «Без курьера» это заявки, на которые диспетчер еще никого не назначил.</p>
+<div class="scroll">
+<table class="numbers">
+  <thead><tr><th>Курьер</th><th>Заявок</th><th>Вручено</th><th>Из них вовремя</th><th>Возвращено</th><th>Отменено</th><th>В работе</th></tr></thead>
+  <tbody>
+  {% for courier in page %}
+    <tr>
+      <td>{% if not courier.id %}<span class="muted">Без курьера</span>{% elif "attempt.reassign_bulk" in capabilities %}<a class="number" href="{% url 'courier_reassign' courier.id %}">{{ courier.name }}</a>{% else %}{{ courier.name }}{% endif %}</td>
+      <td>{% if courier.id %}{% include "delivery/_orders_link.html" with count=courier.orders %}{% else %}{{ courier.orders }}{% endif %}</td>
+      <td>{{ courier.delivered }}{% if courier.delivered %} <small>{{ courier.delivered_share }}%</small>{% endif %}</td>
+      <td>{{ courier.on_time }}{% if courier.delivered %} <small>{{ courier.on_time_share }}%</small>{% endif %}</td>
+      <td>{{ courier.returned }}</td>
+      <td>{{ courier.cancelled }}</td>
+      <td>{{ courier.open }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+  <tfoot><tr><td>Всего</td><td>{{ totals.orders }}</td><td>{{ totals.delivered }}</td><td>{{ totals.on_time }}</td><td>{{ totals.returned }}</td><td>{{ totals.cancelled }}</td><td>{{ totals.open }}</td></tr></tfoot>
+</table>
+</div>
+{% include "delivery/_pages.html" %}
+{% elif totals %}
+<p class="empty">На эти дни заявок нет.</p>
+{% endif %}
+{% endblock %}

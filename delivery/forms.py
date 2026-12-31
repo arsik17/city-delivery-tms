@@ -4,10 +4,13 @@ from django.core.validators import MinValueValidator, RegexValidator
 
 from delivery.models import (
     ACTIVE_ATTEMPT_STATUSES,
+    DeliveryAttempt,
     FailureReason,
     Order,
+    OrderOutcome,
     OrderStatus,
     ReasonScope,
+    User,
 )
 from delivery.services.permissions import users_with
 from delivery.services.photos import PhotoError, clean_photo
@@ -111,6 +114,57 @@ class OrderFilterForm(forms.Form):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["courier"].queryset = users_with("attempt.perform")
+
+
+class PeriodForm(forms.Form):
+    MAX_DAYS = 366
+
+    first = forms.DateField(
+        label="С какого дня",
+        validators=[validate_year],
+        widget=forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"}),
+    )
+    last = forms.DateField(
+        label="По какой день",
+        validators=[validate_year],
+        widget=forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"}),
+    )
+
+    def clean(self):
+        data = super().clean()
+        first, last = data.get("first"), data.get("last")
+        if first and last:
+            if last < first:
+                self.add_error("last", "Последний день раньше первого")
+            elif (last - first).days >= self.MAX_DAYS:
+                self.add_error("last", "Выберите не больше года")
+        return data
+
+
+class ReportOrdersForm(PeriodForm):
+    outcome = forms.ChoiceField(
+        label="Итог",
+        required=False,
+        choices=[("", "Все"), *OrderOutcome.choices],
+    )
+    reason = forms.ModelChoiceField(
+        label="Почему не вручили",
+        required=False,
+        queryset=FailureReason.objects.filter(
+            applies_to__in=[ReasonScope.PICKUP, ReasonScope.DELIVERY]
+        ).order_by("name"),
+        empty_label="Все",
+    )
+    courier = forms.ModelChoiceField(
+        label="Курьер", required=False, queryset=None, empty_label="Все"
+    )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # those who are no longer couriers stay in the report of the past
+        self.fields["courier"].queryset = User.objects.filter(
+            pk__in=DeliveryAttempt.objects.values("courier")
+        ).order_by("name")
 
 
 class CourierWithWorkload(forms.ModelChoiceField):
