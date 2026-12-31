@@ -1,0 +1,2 @@
+{% load static %}
+<div class="route" aria-hidden="true">{% for step in steps %}<span class="stop {{ step.state }}" data-tip="{{ step.label|capfirst }}{% if step.entry %}, {{ step.entry.changed_at|date:'d.m H:i' }}{% endif %}"><svg><use href="{% static 'delivery/icons.svg' %}#{{ step.status }}"/></svg></span>{% endfor %}</div>
