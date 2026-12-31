@@ -31,9 +31,10 @@ Django 5.2, Postgres 17, серверные шаблоны.
    docker compose exec web python manage.py seed
    ```
 
-   Появятся пользователи `dispatcher`, `supervisor`, `admin`, `courier1`,
-   `courier2`, `client1`, `client2` и заявки во всех статусах. Пароль у всех один,
-   он в `.env` в строке `SEED_PASSWORD`. Все имена и адреса вымышленные. Если
+   Появятся пользователи `dispatcher`, `supervisor`, `admin`, `courier1` до
+   `courier4`, `client1`, `client2` и 123 заявки: сегодняшние во всех статусах и
+   законченные за четыре недели. Пароль у всех один, он в `.env` в строке
+   `SEED_PASSWORD`. Все имена и адреса вымышленные. Если
    заявки в базе уже есть, команда ничего не меняет. Если она прервалась на
    середине, базу надо создать заново: `docker compose down -v`.
 
