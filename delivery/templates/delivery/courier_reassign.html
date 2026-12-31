@@ -37,7 +37,7 @@
       {% if courier.cargo_tasks %}<p class="notice">Грузов уже у курьера: {{ courier.cargo_tasks }}. Договоритесь, где новый курьер их заберет.</p>{% endif %}
       {% csrf_token %}{% include "delivery/_fields.html" %}
       <button>{% include "delivery/_icon.html" with name="assigned" %}Передать все: {{ courier.active_tasks }}</button>
-      <p class="muted">Новый курьер начнет с шага «назначена». В лимит неудач это не идет.</p>
+      <p class="muted">Новый курьер начнет с шага «назначена». Неудачной попыткой доставки это не считается.</p>
     </form>
   </aside>
   {% endif %}

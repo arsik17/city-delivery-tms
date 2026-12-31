@@ -1,0 +1,1 @@
+{% if count %}<a href="{% url 'report_orders' %}?first={{ first|date:'Y-m-d' }}&amp;last={{ last|date:'Y-m-d' }}{% if outcome %}&amp;outcome={{ outcome }}{% endif %}{% if reason %}&amp;reason={{ reason.id }}{% endif %}{% if courier.id %}&amp;courier={{ courier.id }}{% endif %}">{{ count }}</a>{% else %}0{% endif %}

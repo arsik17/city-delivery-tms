@@ -1,0 +1,41 @@
+{% extends "delivery/base.html" %}
+{% block title %}Заявки из отчета{% endblock %}
+{% block content %}
+<a class="back" href="{% url 'report' %}{% if form.is_valid %}?first={{ form.cleaned_data.first|date:'Y-m-d' }}&amp;last={{ form.cleaned_data.last|date:'Y-m-d' }}{% endif %}">{% include "delivery/_icon.html" with name="back" %}К отчету</a>
+<div class="head"><h1>Заявки из отчета</h1></div>
+<form method="get" class="filters">
+  {% for field in form %}
+  <div class="field{% if field.errors %} invalid{% endif %}"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% for error in field.errors %}<p class="error">{{ error }}</p>{% endfor %}</div>
+  {% endfor %}
+  <button>Показать</button>
+</form>
+{% if rows %}
+<p class="muted">Заявок: {{ page.paginator.count }}</p>
+<div class="scroll">
+<table>
+  <thead><tr><th>Заявка</th><th>Окно доставки</th><th>Итог</th><th>Попытки</th></tr></thead>
+  <tbody>
+  {% for order, attempts in rows %}
+    <tr>
+      <td><a class="number" href="{% url 'order' order.pk %}">{{ order.number }}</a><small>{{ order.delivery_address }}</small></td>
+      <td class="nowrap">{{ order.window_start|date:"d.m.Y" }}<small>{{ order.window_start|date:"H:i" }} до {{ order.window_end|date:"H:i" }}</small></td>
+      <td><span class="outcome {{ order.result.outcome }}">{{ order.result.get_outcome_display }}</span></td>
+      <td>
+        {% if attempts %}
+        <ol class="attempts">
+          {% for attempt, change in attempts %}
+          <li><b>{{ attempt.get_status_display }}</b>{% if change.reason %}: {{ change.reason.name }}{% endif %}<small>{{ attempt.courier.name }}, {{ change.changed_at|date:"d.m.Y H:i" }}</small></li>
+          {% endfor %}
+        </ol>
+        {% else %}<span class="muted">курьер не назначен</span>{% endif %}
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% include "delivery/_pages.html" %}
+{% elif form.is_valid %}
+<p class="empty">Таких заявок нет.</p>
+{% endif %}
+{% endblock %}
