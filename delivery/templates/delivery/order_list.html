@@ -18,7 +18,7 @@
 </form>
 <div id="orders" data-live data-list>
 {% if rows %}
-<p class="muted">Найдено {{ page.paginator.count }} из {{ counters.all }}{% if page.paginator.num_pages > 1 %}, на странице до {{ page.paginator.per_page }}{% endif %}</p>
+<p class="muted">{% if tile == "all" %}Всего заявок: {{ counters.all }}{% else %}Найдено {{ page.paginator.count }} из {{ counters.all }}{% endif %}{% if page.paginator.num_pages > 1 %}, на странице до {{ page.paginator.per_page }}{% endif %}</p>
 <div class="scroll">
 <table>
   <thead><tr><th>Номер</th><th>Куда</th><th>Окно доставки</th><th>Отправитель</th><th>Доставка</th><th>Статус</th></tr></thead>

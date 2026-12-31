@@ -234,6 +234,25 @@ class ListTests(DispatcherTestCase):
         for text in ["просрочена", "нужна новая попытка", "курьер отключен"]:
             self.assertContains(response, text, count=1)
 
+    def test_urgent_problems_come_first(self):
+        created = []
+        for days in [1, 3, 2]:
+            end = timezone.now() - timedelta(days=days)
+            window = {"window_start": end - timedelta(hours=1), "window_end": end}
+            created.append(create_order(self.sender, **window))
+        yesterday, oldest, older = created
+        page = self.client.get(reverse("orders"), {"problems": "on"}).context["page"]
+        self.assertEqual(list(page), [oldest, older, yesterday])
+
+    def test_number_of_orders_above_the_list(self):
+        total = Order.objects.count()
+        self.assertContains(self.client.get(reverse("orders")), f"Всего заявок: {total}")
+        page = self.client.get(reverse("orders"), {"status": "delivered"})
+        self.assertNotContains(page, "Всего заявок")
+        create_order(self.sender, recipient_name="Алия")
+        page = self.client.get(reverse("orders"), {"search": "Алия"})
+        self.assertContains(page, f"Найдено 1 из {total + 1}")
+
     def test_pages_keep_filters_and_do_not_add_queries(self):
         with mock.patch("delivery.views.dispatcher.PAGE_SIZE", 2):
             for _ in range(2):

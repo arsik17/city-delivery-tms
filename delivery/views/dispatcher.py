@@ -79,7 +79,9 @@ def order_list(request):
         .order_by("-number")
     )
     found = found.select_related("sender").prefetch_related(Prefetch("attempts", attempts))
-    page = Paginator(found.order_by("-pk"), PAGE_SIZE).get_page(request.GET.get("page"))
+    # problems are solved from the most urgent one, other lists start with the newest
+    found = found.order_by("window_end", "pk") if only_problems else found.order_by("-pk")
+    page = Paginator(found, PAGE_SIZE).get_page(request.GET.get("page"))
     rows = []
     for order in page:
         latest = next(iter(order.attempts.all()), None)
