@@ -51,6 +51,11 @@ class ClientTests(TestCase):
                 with self.subTest(user=user.username, page=name):
                     self.assertEqual(self.client.get(reverse(name)).status_code, 403)
 
+    def test_role_without_the_right_to_create_only_sees_the_list(self):
+        self.sender.role.capabilities.remove(Capability.objects.get(code="order.create"))
+        self.assertNotContains(self.client.get(reverse("own_orders")), "Создать заявку")
+        self.assertEqual(self.client.get(reverse("own_order_create")).status_code, 403)
+
     def test_progress_is_shown_without_the_code_and_the_courier(self):
         self.fail(self.order)
         page = self.client.get(reverse("own_orders"))
