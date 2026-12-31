@@ -179,21 +179,17 @@ class ListTests(CourierTestCase):
         self.client.post(self.url("task_return"))
         self.assert_only_in("closed")
 
-    def test_pickup_shows_older_tasks_first_and_counts_later_ones(self):
-        Order.objects.filter(pk=self.order.pk).update(
-            window_end=timezone.now() + timedelta(minutes=5)
-        )
-        self.assign(days=1)
+    def test_pickup_shows_older_tasks_first_and_later_days_last(self):
+        Order.objects.filter(pk=self.order.pk).update(window_end=timezone.now() + timedelta(days=3))
+        future = self.assign(days=1)
         late = self.assign(days=-1)
         response = self.client.get(reverse("tasks"), {"tab": "pickup"})
         shown = [(task.order_id, task.is_overdue) for task in response.context["page"]]
-        self.assertEqual(shown, [(late.order_id, True), (self.order.pk, False)])
-        self.assertContains(response, "Назначено на следующие дни: 1")
-
-    def test_task_accepted_in_advance_is_shown(self):
-        future = self.assign(days=1)
-        change_attempt_status(self.courier, future.pk, "accepted")
-        self.assertIn(future.order_id, self.shown("pickup"))
+        expected = [(late.order_id, True), (self.order.pk, False), (future.order_id, False)]
+        self.assertEqual(shown, expected)
+        self.assertEqual([task.is_later for task in response.context["page"]], [False, False, True])
+        self.assertContains(response, "На следующие дни", count=1)
+        self.assertEqual(self.client.get(reverse("task", args=[future.pk])).status_code, 200)
 
     def test_what_is_carried_now_goes_first(self):
         self.reach("accepted", "picked_up")

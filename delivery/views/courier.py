@@ -77,7 +77,6 @@ def task_list(request):
             "tab": chosen,
             "tabs": [(name, label, counts[name]) for name, (label, _) in SECTIONS.items()],
             "empty": SECTIONS[chosen][1],
-            "later": tasks.planned_later(attempts, today).count() if chosen == "pickup" else 0,
         },
     )
 
