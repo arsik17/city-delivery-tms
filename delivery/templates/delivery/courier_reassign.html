@@ -1,0 +1,45 @@
+{% extends "delivery/base.html" %}
+{% load static %}
+{% block title %}Задания: {{ courier.name }}{% endblock %}
+{% block scripts %}<script src="{% static 'delivery/live.js' %}" defer></script>{% endblock %}
+{% block content %}
+{% url 'couriers' as list_url %}{% include "delivery/_back.html" with url=list_url label="К курьерам" %}
+<div class="head"><h1>{{ courier.name }}</h1>{% if not courier.is_active %}<span class="problem">отключен</span>{% endif %}<span class="live-state" id="live-state"></span></div>
+<div class="columns">
+  <div id="courier-tasks" data-live data-list>
+  {% if page.object_list %}
+  <p class="muted">Активных заданий: {{ courier.active_tasks }}</p>
+  <div class="scroll">
+  <table>
+    <thead><tr><th>Номер</th><th>Куда</th><th>Окно доставки</th><th>Доставка</th></tr></thead>
+    <tbody>
+    {% for task in page %}
+      <tr data-item="{{ task.pk }}-{{ task.status }}">
+        <td><a class="number" id="order-{{ task.order_id }}" href="{% url 'order' task.order_id %}">{{ task.order.number }}</a></td>
+        <td>{{ task.order.delivery_address }}</td>
+        <td class="nowrap">{{ task.order.window_end|date:"d.m.Y" }}<small>{{ task.order.window_start|date:"H:i" }} до {{ task.order.window_end|date:"H:i" }}</small></td>
+        <td><div class="badges"><span class="status {{ task.status }}">{{ task.get_status_display }}</span>{% if task.status in with_cargo %}<span class="problem">груз у курьера</span>{% endif %}{% if task.order.window_end < now %}<span class="problem">просрочена</span>{% endif %}</div></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% include "delivery/_pages.html" %}
+  {% else %}
+  <p class="empty">Активных заданий нет, передавать нечего.</p>
+  {% endif %}
+  </div>
+  {% if courier.active_tasks %}
+  <aside id="reassign" data-live data-version="{{ courier.active_tasks }}-{{ courier.cargo_tasks }}">
+    <form method="post" data-send class="panel">
+      <h2>Передать все задания</h2>
+      {% for error in form.non_field_errors %}<p class="message error">{{ error }}</p>{% endfor %}
+      {% if courier.cargo_tasks %}<p class="notice">Грузов уже у курьера: {{ courier.cargo_tasks }}. Договоритесь, где новый курьер их заберет.</p>{% endif %}
+      {% csrf_token %}{% include "delivery/_fields.html" %}
+      <button>{% include "delivery/_icon.html" with name="assigned" %}Передать все: {{ courier.active_tasks }}</button>
+      <p class="muted">Новый курьер начнет с шага «назначена». В лимит неудач это не идет.</p>
+    </form>
+  </aside>
+  {% endif %}
+</div>
+{% endblock %}

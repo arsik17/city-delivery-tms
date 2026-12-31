@@ -1,0 +1,38 @@
+{% extends "delivery/base.html" %}
+{% load static %}
+{% block title %}Курьеры{% endblock %}
+{% block scripts %}<script src="{% static 'delivery/live.js' %}" defer></script>{% endblock %}
+{% block content %}
+<div class="head"><h1>Курьеры</h1><span class="live-state" id="live-state"></span></div>
+<p class="muted">Если курьер не может работать, откройте его и передайте все задания другому.</p>
+<div id="couriers" data-live data-list>
+{% if page.object_list %}
+<p class="muted">Всего курьеров: {{ page.paginator.count }}</p>
+{% if busy %}
+<h2>С заданиями <span class="muted">{{ busy_count }}</span></h2>
+<div class="scroll">
+<table>
+  <thead><tr><th>Курьер</th><th>Активных заданий</th><th>Из них с грузом</th><th>Просрочено</th></tr></thead>
+  <tbody>
+  {% for courier in busy %}
+    <tr data-item="{{ courier.pk }}-{{ courier.active_tasks }}">
+      <td><a class="number" id="courier-{{ courier.pk }}" href="{% url 'courier_reassign' courier.pk %}">{{ courier.name }}</a>{% if not courier.is_active %} <span class="problem">отключен</span>{% endif %}</td>
+      <td>{{ courier.active_tasks }}</td>
+      <td>{{ courier.cargo_tasks }}</td>
+      <td>{% if courier.overdue_tasks %}<span class="problem">{{ courier.overdue_tasks }}</span>{% else %}0{% endif %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endif %}
+{% if free %}
+<h2>Без заданий <span class="muted">{{ free_count }}</span></h2>
+<ul class="panel names">{% for courier in free %}<li data-item="{{ courier.pk }}-0">{{ courier.name }}</li>{% endfor %}</ul>
+{% endif %}
+{% include "delivery/_pages.html" %}
+{% else %}
+<p class="empty">Курьеров пока нет.</p>
+{% endif %}
+</div>
+{% endblock %}

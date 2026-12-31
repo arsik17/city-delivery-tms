@@ -11,6 +11,7 @@ from delivery.models import (
 )
 from delivery.services.permissions import users_with
 from delivery.services.photos import PhotoError, clean_photo
+from delivery.services.tasks import with_workload
 from delivery.services.transitions import failure_scope
 
 
@@ -112,8 +113,15 @@ class OrderFilterForm(forms.Form):
         self.fields["courier"].queryset = users_with("attempt.perform")
 
 
+class CourierWithWorkload(forms.ModelChoiceField):
+    def label_from_instance(self, courier):
+        return f"{courier.name} ({courier.active_tasks})"
+
+
 class AssignForm(forms.Form):
-    courier = forms.ModelChoiceField(label="Курьер", queryset=None, empty_label="Выберите курьера")
+    courier = CourierWithWorkload(
+        label="Курьер, в скобках число заданий", queryset=None, empty_label="Выберите курьера"
+    )
     reason = forms.ModelChoiceField(
         label="Причина замены",
         queryset=FailureReason.objects.filter(applies_to=ReasonScope.WITHDRAWAL),
@@ -130,7 +138,23 @@ class AssignForm(forms.Form):
             couriers = couriers.exclude(pk=active.courier_id)
         else:
             del self.fields["reason"]
-        self.fields["courier"].queryset = couriers
+        self.fields["courier"].queryset = with_workload(couriers)
+
+
+class ReassignAllForm(forms.Form):
+    courier = CourierWithWorkload(
+        label="Кому, в скобках число заданий", queryset=None, empty_label="Выберите курьера"
+    )
+    reason = forms.ModelChoiceField(
+        label="Причина замены",
+        queryset=FailureReason.objects.filter(applies_to=ReasonScope.WITHDRAWAL),
+        empty_label="Выберите причину",
+    )
+
+    def __init__(self, from_courier, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        couriers = users_with("attempt.perform").filter(is_active=True)
+        self.fields["courier"].queryset = with_workload(couriers.exclude(pk=from_courier.pk))
 
 
 class CancelForm(forms.Form):
