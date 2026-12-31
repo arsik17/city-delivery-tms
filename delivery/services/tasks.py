@@ -50,14 +50,16 @@ def sections(attempts, day):
     is_active = Q(status__in=ACTIVE_ATTEMPT_STATUSES)
     tasks = (
         with_cargo_left(attempts)
-        .annotate(is_overdue=Q(is_active, order__window_end__lt=timezone.now()))
+        .annotate(
+            is_overdue=Q(is_active, order__window_end__lt=timezone.now()),
+            is_later=Q(order__window_start__gte=end),
+        )
         .select_related("order")
     )
-    is_planned = Q(status=AttemptStatus.ASSIGNED, order__window_start__lt=end)
     return {
-        "pickup": tasks.filter(is_planned | Q(status=AttemptStatus.ACCEPTED)).order_by(
-            "order__window_end", "pk"
-        ),
+        "pickup": tasks.filter(
+            status__in=[AttemptStatus.ASSIGNED, AttemptStatus.ACCEPTED]
+        ).order_by("is_later", "order__window_end", "pk"),
         # "in_transit" sorts before "picked_up": first what the courier is carrying right now
         "deliver": tasks.filter(status__in=WITH_CARGO).order_by(
             "status", "order__window_end", "pk"
@@ -92,11 +94,6 @@ def couriers_at_work():
         .filter(Q(pk__in=able.values("pk")) | Q(active_tasks__gt=0))
         .order_by("is_active", "-active_tasks", "name")
     )
-
-
-def planned_later(attempts, day):
-    _, end = day_bounds(day)
-    return attempts.filter(status=AttemptStatus.ASSIGNED, order__window_start__gte=end)
 
 
 @transaction.atomic

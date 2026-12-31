@@ -10,6 +10,7 @@
   {% for name, label, count in tabs %}<a href="?tab={{ name }}" data-replace {% if name == tab %}aria-current="page"{% endif %}{% if name == "return" and count %} class="bad"{% endif %}><b>{{ count }}</b>{{ label }}</a>{% endfor %}
 </nav>
 {% for task in page %}
+{% if tab == "pickup" %}{% ifchanged task.is_later %}<h2>{% if task.is_later %}На следующие дни{% else %}На сегодня{% endif %}</h2>{% endifchanged %}{% endif %}
 {% if tab == "deliver" %}{% ifchanged task.status %}<h2>{% if task.status == "in_transit" %}В пути{% else %}Груз у вас, выезд впереди{% endif %}</h2>{% endifchanged %}{% endif %}
 <a class="task {{ tab }}" href="{% url 'task' task.pk %}" data-item="{{ task.pk }}">
   {% if tab == "pickup" or tab == "deliver" %}
@@ -27,7 +28,6 @@
 {% empty %}
 <p class="empty">{{ empty }}</p>
 {% endfor %}
-{% if later %}<p class="muted">Назначено на следующие дни: {{ later }}</p>{% endif %}
 {% include "delivery/_pages.html" %}
 </div>
 <p class="live-state" id="live-state"></p>
