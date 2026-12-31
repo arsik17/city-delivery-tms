@@ -1,6 +1,7 @@
 from django import forms
 from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator, RegexValidator
+from django.utils import timezone
 
 from delivery.models import (
     ACTIVE_ATTEMPT_STATUSES,
@@ -47,6 +48,9 @@ class OrderEditForm(forms.ModelForm):
         start, end = data.get("window_start"), data.get("window_end")
         if start and end and end <= start:
             self.add_error("window_end", "Конец окна должен быть позже начала")
+        # an overdue order still can get a new address with its old window
+        elif end and end < timezone.now() and "window_end" in self.changed_data:
+            self.add_error("window_end", "Это время уже прошло, проверьте дату")
         return data
 
 

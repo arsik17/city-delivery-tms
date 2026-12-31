@@ -19,8 +19,8 @@ NEW_ORDER = {
     "recipient_phone": "+7 700 000 00 00",
     "pickup_address": "Склад",
     "delivery_address": "Дом",
-    "window_start": "2027-01-10T10:00",
-    "window_end": "2027-01-10T14:00",
+    "window_start": "2099-01-10T10:00",
+    "window_end": "2099-01-10T14:00",
     "weight_kg": "1.5",
     "length_cm": "10",
     "width_cm": "10",
@@ -204,10 +204,10 @@ class ListTests(DispatcherTestCase):
 
     def test_day_filter_uses_almaty_time(self):
         # 20:00 UTC on January 9 is already January 10 in Almaty
-        start = datetime.fromisoformat("2027-01-09T20:00:00+00:00")
+        start = datetime.fromisoformat("2099-01-09T20:00:00+00:00")
         order = create_order(self.sender, window_start=start, window_end=start + timedelta(hours=2))
-        self.assertEqual(self.found(day="2027-01-10"), {order.pk})
-        self.assertEqual(self.found(day="2027-01-09"), set())
+        self.assertEqual(self.found(day="2099-01-10"), {order.pk})
+        self.assertEqual(self.found(day="2099-01-09"), set())
 
     def test_problem_orders(self):
         self.assign(create_order(self.sender))
@@ -357,28 +357,28 @@ class OrderTests(DispatcherTestCase):
         response = self.client.post(reverse("order_create"), NEW_ORDER | {"sender": self.sender.pk})
         order = Order.objects.latest("pk")
         self.assertRedirects(response, self.url("order", order))
-        self.assertEqual(order.window_start.isoformat(), "2027-01-10T05:00:00+00:00")
+        self.assertEqual(order.window_start.isoformat(), "2099-01-10T05:00:00+00:00")
         self.assertEqual(order.audit.get().actor, self.dispatcher)
 
     def test_ready_windows_fill_the_form(self):
-        now = datetime.fromisoformat("2027-01-10T15:00:00+05:00")
+        now = datetime.fromisoformat("2099-01-10T15:00:00+05:00")
         labels = [label for label, _ in _windows(now)]
         expected = ["Сегодня 14 до 18", "Сегодня 18 до 22"]
         expected += ["Завтра 10 до 14", "Завтра 14 до 18", "Завтра 18 до 22"]
         self.assertEqual(labels, expected)
         window = dict(parse_qsl(_windows(now)[2][1]))
-        self.assertEqual(window["window_start"], "2027-01-11T10:00")
+        self.assertEqual(window["window_start"], "2099-01-11T10:00")
         data = NEW_ORDER | window | {"sender": self.sender.pk}
         self.client.post(reverse("order_create"), data)
         order = Order.objects.latest("pk")
-        self.assertEqual(order.window_end.isoformat(), "2027-01-11T09:00:00+00:00")
+        self.assertEqual(order.window_end.isoformat(), "2099-01-11T09:00:00+00:00")
 
     def test_create_refuses_bad_values(self):
         cases = {
             "sender": self.courier.pk,
             "recipient_phone": "phone",
             "window_start": "0001-01-01T00:00",
-            "window_end": "2027-01-10T09:00",
+            "window_end": "2099-01-10T09:00",
             "weight_kg": "0",
             "length_cm": "0",
         }
@@ -388,6 +388,23 @@ class OrderTests(DispatcherTestCase):
                 form = self.client.post(reverse("order_create"), data).context["form"]
                 self.assertEqual(list(form.errors), [field])
         self.assertEqual(Order.objects.count(), 1)
+
+    def test_window_that_has_passed_is_refused(self):
+        past = {"window_start": "2026-01-10T10:00", "window_end": "2026-01-10T14:00"}
+        new = NEW_ORDER | past | {"sender": self.sender.pk}
+        self.assertContains(self.client.post(reverse("order_create"), new), "Это время уже прошло")
+        page = self.client.post(self.url("order_edit"), EDIT | past)
+        self.assertContains(page, "Это время уже прошло")
+        self.assertEqual(Order.objects.count(), 1)
+
+    def test_overdue_order_can_get_a_new_address(self):
+        start = datetime.fromisoformat("2026-01-10T10:00:00+05:00")
+        window = {"window_start": start, "window_end": start + timedelta(hours=4)}
+        order = create_order(self.sender, **window)
+        same = {"window_start": "2026-01-10T10:00", "window_end": "2026-01-10T14:00"}
+        self.client.post(self.url("order_edit", order), same | {"delivery_address": "Новый дом"})
+        order.refresh_from_db()
+        self.assertEqual(order.delivery_address, "Новый дом")
 
     def test_edit_is_logged(self):
         self.client.post(self.url("order_edit"), EDIT | {"delivery_address": "Новый дом"})
@@ -399,11 +416,11 @@ class OrderTests(DispatcherTestCase):
         self.assertContains(self.client.get(self.url("order")), "было «Дом», стало «Новый дом»")
 
     def test_edited_window_is_logged_in_utc_and_shown_in_almaty_time(self):
-        self.client.post(self.url("order_edit"), EDIT | {"window_start": "2027-01-10T11:00"})
+        self.client.post(self.url("order_edit"), EDIT | {"window_start": "2099-01-10T11:00"})
         old, new = self.order.audit.get().details["window_start"]
         self.assertTrue(old.endswith("+00:00"))
-        self.assertEqual(new, "2027-01-10T06:00:00+00:00")
-        self.assertContains(self.client.get(self.url("order")), "стало «10.01.2027 11:00»")
+        self.assertEqual(new, "2099-01-10T06:00:00+00:00")
+        self.assertContains(self.client.get(self.url("order")), "стало «10.01.2099 11:00»")
 
     def test_edit_without_changes_is_not_logged(self):
         self.client.post(self.url("order_edit"), EDIT)
