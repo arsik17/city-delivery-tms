@@ -7,7 +7,7 @@ from django.views.decorators.http import require_GET
 
 from delivery.forms import ReassignAllForm
 from delivery.models import ACTIVE_ATTEMPT_STATUSES, User
-from delivery.services.permissions import require, users_with
+from delivery.services.permissions import require, users_with, visible_orders
 from delivery.services.tasks import WITH_CARGO, couriers_at_work, with_workload
 from delivery.services.transitions import TransitionError, reassign_all
 
@@ -48,7 +48,9 @@ def courier_reassign(request, pk):
             text = f"{to_courier.name}: передано заявок {moved}" if moved else "Передавать нечего"
             messages.success(request, text)
             return redirect("couriers")
-    tasks = courier.attempts.filter(status__in=ACTIVE_ATTEMPT_STATUSES).select_related("order")
+    tasks = courier.attempts.filter(
+        status__in=ACTIVE_ATTEMPT_STATUSES, order__in=visible_orders(request.user)
+    ).select_related("order")
     page = Paginator(tasks.order_by("order__window_end", "pk"), PAGE_SIZE)
     context = {
         "courier": courier,

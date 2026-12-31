@@ -85,6 +85,13 @@ class ReassignTests(TestCase):
         self.assertContains(page, self.orders[1].number)
         self.assertNotContains(page, self.orders[0].number)
 
+    def test_orders_the_user_cannot_see_are_not_listed(self):
+        view_all = self.supervisor.role.capabilities.get(code="order.view_all")
+        self.supervisor.role.capabilities.remove(view_all)
+        page = self.client.get(self.url)
+        for order in self.orders:
+            self.assertNotContains(page, order.number)
+
     def test_all_tasks_are_handed_over(self):
         for text in ["передано заявок 2", "Передавать нечего"]:
             page = self.client.post(self.url, self.data, follow=True)
