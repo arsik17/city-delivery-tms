@@ -117,10 +117,34 @@ def assign_courier(user, order_id, courier, reason=None):
         return active
     if order.status not in ORDER_ARROWS:
         raise TransitionError("Заявка уже закрыта")
+    return _start_attempt(user, order, active, courier, reason)
+
+
+@transaction.atomic
+def reassign_all(user, from_courier, courier, reason):
+    """Hands every active task of one courier to another. Returns how many were moved."""
+    require(user, "attempt.reassign_bulk")
+    if not can(courier, "attempt.perform"):
+        raise TransitionError("Этому пользователю нельзя назначить доставку")
+    if courier.pk == from_courier.pk:
+        raise TransitionError("Выберите другого курьера")
+    tasks = from_courier.attempts.filter(status__in=ACTIVE_ATTEMPT_STATUSES)
+    # the order of the locks is the same for everyone, so two such requests cannot block each other
+    orders = visible_orders(user).filter(pk__in=tasks.values("order")).order_by("pk")
+    moved = 0
+    for order in orders.select_for_update():
+        active = _lock_active_attempt(order)
+        # while the lock was awaited the task could be finished or given to someone else
+        if active and active.courier_id == from_courier.pk:
+            _start_attempt(user, order, active, courier, reason)
+            moved += 1
+    return moved
+
+
+def _start_attempt(user, order, active, courier, reason):
     if active:
         _check_reason(reason, ReasonScope.WITHDRAWAL)
         _set_attempt_status(user, order, active, AttemptStatus.WITHDRAWN, reason)
-
     attempt = DeliveryAttempt(
         order=order, courier=courier, number=order.attempts.count() + 1, assigned_by=user
     )

@@ -1,5 +1,5 @@
 from django.db import transaction
-from django.db.models import Exists, OuterRef, Q
+from django.db.models import Count, Exists, OuterRef, Q
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 
@@ -10,10 +10,12 @@ from delivery.models import (
     DeliveryAttempt,
     Order,
     OutboxEvent,
+    User,
 )
 from delivery.services.orders import day_bounds
-from delivery.services.permissions import own_attempts, require
+from delivery.services.permissions import own_attempts, require, users_with
 
+WITH_CARGO = [AttemptStatus.PICKED_UP, AttemptStatus.IN_TRANSIT]
 STOPPED = [AttemptStatus.FAILED, AttemptStatus.WITHDRAWN]
 
 
@@ -57,9 +59,9 @@ def sections(attempts, day):
             "order__window_end", "pk"
         ),
         # "in_transit" sorts before "picked_up": first what the courier is carrying right now
-        "deliver": tasks.filter(
-            status__in=[AttemptStatus.PICKED_UP, AttemptStatus.IN_TRANSIT]
-        ).order_by("status", "order__window_end", "pk"),
+        "deliver": tasks.filter(status__in=WITH_CARGO).order_by(
+            "status", "order__window_end", "pk"
+        ),
         "return": tasks.filter(has_cargo_left=True).order_by("pk"),
         "closed": tasks.filter(
             ~is_active,
@@ -67,6 +69,29 @@ def sections(attempts, day):
             has_cargo_left=False,
         ).order_by("-pk"),
     }
+
+
+def with_workload(couriers):
+    """Counts the active tasks of each courier, those with the cargo taken and the overdue."""
+    is_active = Q(attempts__status__in=ACTIVE_ATTEMPT_STATUSES)
+    return couriers.annotate(
+        active_tasks=Count("attempts", is_active),
+        overdue_tasks=Count(
+            "attempts", is_active & Q(attempts__order__window_end__lt=timezone.now())
+        ),
+        cargo_tasks=Count("attempts", Q(attempts__status__in=WITH_CARGO)),
+    )
+
+
+def couriers_at_work():
+    """Everyone who can take tasks, and those who no longer can but still have them."""
+    able = users_with("attempt.perform").filter(is_active=True)
+    # disabled couriers come first, nobody carries out their tasks
+    return (
+        with_workload(User.objects.all())
+        .filter(Q(pk__in=able.values("pk")) | Q(active_tasks__gt=0))
+        .order_by("is_active", "-active_tasks", "name")
+    )
 
 
 def planned_later(attempts, day):
