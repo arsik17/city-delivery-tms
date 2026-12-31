@@ -237,10 +237,17 @@ class PageTests(ReportTestCase):
         self.finish(self.order(), "delivered", travel=80)
         self.finish(self.order(), "delivered", hour=15, travel=80)
         self.finish(self.order(), "failed")
+        cancel_order(self.supervisor, self.order().pk, create_reason("cancellation"))
         before = DAY - timedelta(days=1)
         self.finish(self.order(before), "delivered", day=before, hour=15)
         page = self.page()
-        texts = ["75%", "3 из 4 заявок", "67%", "2 из 3 врученных", "было 0%, 0 из 1"]
+        texts = [
+            "75%",
+            "3 из 4 закрытых, еще 1 в работе",
+            "67%",
+            "2 из 3 врученных",
+            "было 0%, 0 из 1",
+        ]
         for text in [*texts, "1 ч 20 мин", "было 1 ч 0 мин"]:
             self.assertContains(page, text)
         self.assertContains(page, self.not_home.name)
@@ -270,6 +277,22 @@ class PageTests(ReportTestCase):
         page = self.page()
         self.assertContains(page, "Так было у 3 из 5 заявок")
         self.assertEqual([count for _, count in page.context["failed_outcomes"]], [1, 1, 1, 0])
+
+    def test_nothing_closed_has_no_share(self):
+        self.order()
+        page = self.page()
+        self.assertContains(page, "все заявки еще в работе")
+        self.assertNotContains(page, "None")
+
+    def test_number_of_queries_does_not_grow(self):
+        self.every_outcome()
+        with CaptureQueriesContext(connection) as few:
+            self.page()
+        for number in range(3):
+            courier = create_user(f"extra {number}", "courier")
+            self.finish(self.order(), "failed", courier=courier)
+        with self.assertNumQueries(len(few)):
+            self.page()
 
     def test_parts_of_the_bar_have_no_gaps(self):
         self.every_outcome()

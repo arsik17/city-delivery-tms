@@ -68,12 +68,16 @@ def _numbers(user, first, last):
     numbers = delivery_report(user, first, last)
     totals, earlier = numbers["totals"], numbers["earlier"]
     for period in [totals, earlier]:
-        period["delivered_share"] = _percent(period["delivered"], period["orders"])
+        # open orders are left out, otherwise the current week always looks worse than the last
+        period["closed"] = period["orders"] - period["open"]
+        period["delivered_share"] = _percent(period["delivered"], period["closed"])
         period["on_time_share"] = _percent(period["on_time"], period["delivered"])
         period["first_trip_share"] = _percent(period["first_trip"], period["delivered"])
         period["travel_time"] = _duration(period["travel_time"])
     for courier in numbers["couriers"]:
-        courier["delivered_share"] = _percent(courier["delivered"], courier["orders"])
+        courier["delivered_share"] = _percent(
+            courier["delivered"], courier["orders"] - courier["open"]
+        )
         courier["on_time_share"] = _percent(courier["on_time"], courier["delivered"])
     failed = sum(reason["orders"] for reason in numbers["reasons"])
     for reason in numbers["reasons"]:

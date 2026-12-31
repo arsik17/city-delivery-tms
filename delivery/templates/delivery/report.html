@@ -24,8 +24,9 @@
 </section>
 
 <div class="tiles four">
-  <div class="tile"><span>Вручено</span><b>{{ totals.delivered_share }}%</b><small>{{ totals.delivered }} из {{ totals.orders }} заявок{% if totals.open %}, еще {{ totals.open }} в работе{% endif %}</small>
-    <small class="before">{% if earlier.orders %}было {{ earlier.delivered_share }}%, {{ earlier.delivered }} из {{ earlier.orders }}{% else %}раньше заявок нет{% endif %}</small></div>
+  <div class="tile"><span>Вручено</span>
+    {% if totals.closed %}<b>{{ totals.delivered_share }}%</b><small>{{ totals.delivered }} из {{ totals.closed }} закрытых{% if totals.open %}, еще {{ totals.open }} в работе{% endif %}</small>{% else %}<b class="long">нет данных</b><small>все заявки еще в работе</small>{% endif %}
+    <small class="before">{% if earlier.closed %}было {{ earlier.delivered_share }}%, {{ earlier.delivered }} из {{ earlier.closed }}{% else %}раньше закрытых нет{% endif %}</small></div>
   <div class="tile"><span>Вовремя</span>
     {% if totals.delivered %}<b>{{ totals.on_time_share }}%</b><small>{{ totals.on_time }} из {{ totals.delivered }} врученных</small>{% else %}<b class="long">нет данных</b><small>ничего не вручено</small>{% endif %}
     <small class="before">{% if earlier.delivered %}было {{ earlier.on_time_share }}%, {{ earlier.on_time }} из {{ earlier.delivered }}{% else %}раньше врученных нет{% endif %}</small></div>
@@ -36,7 +37,7 @@
     {% if totals.travel_time %}<b class="long">{{ totals.travel_time }}</b><small>от забора до вручения</small>{% else %}<b class="long">нет данных</b><small>ничего не вручено</small>{% endif %}
     <small class="before">{% if earlier.travel_time %}было {{ earlier.travel_time }}{% else %}раньше врученных нет{% endif %}</small></div>
 </div>
-<p class="muted">«Было» это {{ earlier_dates.0|date:"d.m.Y" }}{% if earlier_dates.0 != earlier_dates.1 %} до {{ earlier_dates.1|date:"d.m.Y" }}{% endif %}, столько же дней.</p>
+<p class="muted">Закрытые заявки это врученные, возвращенные и отмененные. «Было» это {{ earlier_dates.0|date:"d.m.Y" }}{% if earlier_dates.0 != earlier_dates.1 %} до {{ earlier_dates.1|date:"d.m.Y" }}{% endif %}, столько же дней.</p>
 
 {% if reasons %}
 <h2>Неудачные попытки доставки</h2>
@@ -58,7 +59,7 @@
 {% endif %}
 
 <h2>Курьеры</h2>
-<p class="muted">Заявка записана на последнего назначенного курьера. «Без курьера» это заявки, на которые диспетчер еще никого не назначил.</p>
+<p class="muted">Заявка записана на последнего назначенного курьера. «Без курьера» это заявки, на которые диспетчер еще никого не назначил. Процент врученных посчитан от закрытых заявок.</p>
 <div class="scroll">
 <table class="numbers">
   <thead><tr><th>Курьер</th><th>Заявок</th><th>Вручено</th><th>Из них вовремя</th><th>Возвращено</th><th>Отменено</th><th>В работе</th></tr></thead>
