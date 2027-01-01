@@ -11,7 +11,7 @@ from delivery.models import (
     Role,
     User,
 )
-from delivery.services.permissions import can, require
+from delivery.services.permissions import can_manage_accounts_of, require
 
 # without these an administrator could not undo their own change
 OWN_ROLE_KEEPS = {"user.manage", "role.manage"}
@@ -36,21 +36,15 @@ def _locked_actor(actor, capability):
     return actor
 
 
-def _check_level(actor, *roles):
-    """Only those who manage rights may touch the accounts that manage rights.
-
-    Otherwise the right to manage users would be enough to become an administrator.
-    """
-    if not can(actor, "role.manage") and any(
-        role.capabilities.filter(code="role.manage").exists() for role in roles
-    ):
+def _check_roles(actor, *roles):
+    if not all(can_manage_accounts_of(actor, role) for role in roles):
         raise AdministrationError("Администраторов меняет только тот, кто управляет правами ролей")
 
 
 @transaction.atomic
 def create_user(actor, username, name, role, password):
     actor = _locked_actor(actor, "user.manage")
-    _check_level(actor, role)
+    _check_roles(actor, role)
     return User.objects.create_user(username, password, name=name, role=role)
 
 
@@ -59,7 +53,7 @@ def edit_user(actor, user_id, name, role, is_active, password=""):
     """An empty password leaves the old one."""
     actor = _locked_actor(actor, "user.manage")
     user = get_object_or_404(User.objects.select_for_update(), pk=user_id)
-    _check_level(actor, user.role, role)
+    _check_roles(actor, user.role, role)
     if user.pk == actor.pk and not is_active:
         raise AdministrationError("Себя отключить нельзя")
     if role != user.role:
