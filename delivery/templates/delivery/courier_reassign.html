@@ -10,15 +10,15 @@
   {% if page.object_list %}
   <p class="muted">Активных заданий: {{ courier.active_tasks }}</p>
   <div class="scroll">
-  <table>
+  <table class="cards">
     <thead><tr><th>Номер</th><th>Куда</th><th>Окно доставки</th><th>Доставка</th></tr></thead>
     <tbody>
     {% for task in page %}
       <tr data-item="{{ task.pk }}-{{ task.status }}">
         <td><a class="number" id="order-{{ task.order_id }}" href="{% url 'order' task.order_id %}">{{ task.order.number }}</a></td>
-        <td>{{ task.order.delivery_address }}</td>
-        <td class="nowrap">{{ task.order.window_end|date:"d.m.Y" }}<small>{{ task.order.window_start|date:"H:i" }} до {{ task.order.window_end|date:"H:i" }}</small></td>
-        <td><div class="badges"><span class="status {{ task.status }}">{{ task.get_status_display }}</span>{% if task.status in with_cargo %}<span class="problem">груз у курьера</span>{% endif %}{% if task.order.window_end < now %}<span class="problem">просрочена</span>{% endif %}</div></td>
+        <td data-label="Куда">{{ task.order.delivery_address }}</td>
+        <td class="nowrap" data-label="Окно доставки">{{ task.order.window_end|date:"d.m.Y" }}<small>{{ task.order.window_start|date:"H:i" }} до {{ task.order.window_end|date:"H:i" }}</small></td>
+        <td class="state"><div class="badges"><span class="status {{ task.status }}">{{ task.get_status_display }}</span>{% if task.status in with_cargo %}<span class="problem">груз у курьера</span>{% endif %}{% if task.order.window_end < now %}<span class="problem">просрочена</span>{% endif %}</div></td>
       </tr>
     {% endfor %}
     </tbody>

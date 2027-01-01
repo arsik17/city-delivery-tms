@@ -275,6 +275,23 @@ a.tile:hover { border-color: var(--brand); transform: translateY(-2px); }
   dd { margin-bottom: 10px; }
 }
 
+@media (max-width: 640px) {
+  /* each row of a list becomes a card, the names of the columns move next to the values */
+  .scroll:has(.cards) { overflow: visible; border: 0; background: none; }
+  .cards, .cards tbody, .cards tfoot, .cards td { display: block; }
+  .cards thead { display: none; }
+  .cards tr { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; padding: 16px; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+  .cards td { padding: 0; }
+  .cards td:first-child { order: -2; font-weight: 700; }
+  .cards .state { order: -1; }
+  .cards .number { font-size: 19px; }
+  .cards td[data-label] { position: relative; min-height: 24px; padding-left: 112px; overflow-wrap: anywhere; }
+  .cards td[data-label]::before { content: attr(data-label); position: absolute; top: 2px; left: 0; color: var(--muted); font-size: 14px; font-weight: 400; }
+  .cards tfoot td { border: 0; }
+  .progress { min-width: 0; }
+  .share svg { display: none; }
+}
+
 @media (max-width: 480px) {
   /* two short lines on the left, one button on the right; the name of the service leads home */
   .top { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; padding: 8px 16px; }

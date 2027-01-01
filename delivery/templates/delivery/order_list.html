@@ -20,15 +20,15 @@
 {% if rows %}
 <p class="muted">{% if tile == "all" %}Всего заявок: {{ counters.all }}{% else %}Найдено {{ page.paginator.count }} из {{ counters.all }}{% endif %}{% if page.paginator.num_pages > 1 %}, на странице до {{ page.paginator.per_page }}{% endif %}</p>
 <div class="scroll">
-<table>
+<table class="cards">
   <thead><tr><th>Номер</th><th>Куда</th><th>Окно доставки</th><th>Отправитель</th><th>Доставка</th><th>Статус</th></tr></thead>
   <tbody>
   {% for order, attempt, steps in rows %}
     <tr data-item="{{ order.pk }}-{{ order.status }}-{{ attempt.pk }}-{{ attempt.status }}">
       <td><a class="number" id="order-{{ order.pk }}" href="{% url 'order' order.pk %}">{{ order.number }}</a></td>
-      <td>{{ order.delivery_address }}<small>{{ order.recipient_name }}</small></td>
-      <td class="nowrap">{{ order.window_start|date:"d.m.Y" }}<small>{{ order.window_start|date:"H:i" }} до {{ order.window_end|date:"H:i" }}</small></td>
-      <td>{{ order.sender }}</td>
+      <td data-label="Куда">{{ order.delivery_address }}<small>{{ order.recipient_name }}</small></td>
+      <td class="nowrap" data-label="Окно доставки">{{ order.window_start|date:"d.m.Y" }}<small>{{ order.window_start|date:"H:i" }} до {{ order.window_end|date:"H:i" }}</small></td>
+      <td data-label="Отправитель">{{ order.sender }}</td>
       <td class="progress">
         {% if attempt %}
         <strong>{{ attempt.get_status_display|capfirst }}</strong>{% if attempt.number > 1 %} <span class="muted">попытка {{ attempt.number }}</span>{% endif %}
@@ -36,7 +36,7 @@
         <small>{{ attempt.courier }}</small>
         {% else %}<span class="muted">Курьер не назначен</span>{% endif %}
       </td>
-      <td><div class="badges">
+      <td class="state"><div class="badges">
         <span class="status {{ order.status }}">{{ order.get_status_display }}</span>
         {% if order.is_overdue %}<span class="problem">просрочена</span>{% endif %}
         {% if order.needs_attempt %}<span class="problem">нужна новая попытка</span>{% endif %}

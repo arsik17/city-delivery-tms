@@ -12,15 +12,15 @@
 {% if rows %}
 <p class="muted">Заявок: {{ page.paginator.count }}</p>
 <div class="scroll">
-<table>
+<table class="cards">
   <thead><tr><th>Заявка</th><th>Окно доставки</th><th>Итог</th><th>Попытки</th></tr></thead>
   <tbody>
   {% for order, attempts in rows %}
     <tr>
       <td><a class="number" href="{% url 'order' order.pk %}">{{ order.number }}</a><small>{{ order.delivery_address }}</small></td>
-      <td class="nowrap">{{ order.window_start|date:"d.m.Y" }}<small>{{ order.window_start|date:"H:i" }} до {{ order.window_end|date:"H:i" }}</small></td>
-      <td><span class="outcome {{ order.result.outcome }}">{{ order.result.get_outcome_display }}</span></td>
-      <td>
+      <td class="nowrap" data-label="Окно доставки">{{ order.window_start|date:"d.m.Y" }}<small>{{ order.window_start|date:"H:i" }} до {{ order.window_end|date:"H:i" }}</small></td>
+      <td data-label="Итог"><span class="outcome {{ order.result.outcome }}">{{ order.result.get_outcome_display }}</span></td>
+      <td data-label="Попытки">
         {% if attempts %}
         <ol class="attempts">
           {% for attempt, change in attempts %}

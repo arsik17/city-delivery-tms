@@ -11,15 +11,15 @@
 {% if busy %}
 <h2>С заданиями <span class="muted">{{ busy_count }}</span></h2>
 <div class="scroll">
-<table>
+<table class="cards">
   <thead><tr><th>Курьер</th><th>Активных заданий</th><th>Из них с грузом</th><th>Просрочено</th></tr></thead>
   <tbody>
   {% for courier in busy %}
     <tr data-item="{{ courier.pk }}-{{ courier.active_tasks }}">
       <td><a class="number" id="courier-{{ courier.pk }}" href="{% url 'courier_reassign' courier.pk %}">{{ courier.name }}</a>{% if not courier.is_active %} <span class="problem">отключен</span>{% endif %}</td>
-      <td>{{ courier.active_tasks }}</td>
-      <td>{{ courier.cargo_tasks }}</td>
-      <td>{% if courier.overdue_tasks %}<span class="problem">{{ courier.overdue_tasks }}</span>{% else %}0{% endif %}</td>
+      <td data-label="Заданий">{{ courier.active_tasks }}</td>
+      <td data-label="С грузом">{{ courier.cargo_tasks }}</td>
+      <td data-label="Просрочено">{% if courier.overdue_tasks %}<span class="problem">{{ courier.overdue_tasks }}</span>{% else %}0{% endif %}</td>
     </tr>
   {% endfor %}
   </tbody>
