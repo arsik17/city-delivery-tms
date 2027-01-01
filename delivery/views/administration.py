@@ -97,7 +97,7 @@ def role_edit(request, pk):
 @require_GET
 def reason_list(request):
     require(request.user, "reason.manage")
-    reasons = FailureReason.objects.order_by("applies_to", "name")
+    reasons = administration.reasons_with_usage().order_by("applies_to", "name")
     page = Paginator(reasons, PAGE_SIZE).get_page(request.GET.get("page"))
     return render(request, "delivery/reason_list.html", {"page": page, "nav": "reasons"})
 
@@ -118,9 +118,13 @@ def reason_edit(request, pk):
     title = reason.name
     form = ReasonEditForm(request.POST or None, instance=reason)
     if request.method == "POST" and form.is_valid():
-        reason = administration.edit_reason(request.user, pk, **form.cleaned_data)
-        messages.success(request, f"Причина «{reason.name}» сохранена")
-        return redirect("reasons")
+        try:
+            reason = administration.edit_reason(request.user, pk, **form.cleaned_data)
+        except administration.AdministrationError as error:
+            form.add_error(None, str(error))
+        else:
+            messages.success(request, f"Причина «{reason.name}» сохранена")
+            return redirect("reasons")
     return _form(request, form, title, "reasons")
 
 

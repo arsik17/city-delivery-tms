@@ -1,7 +1,16 @@
 from django.db import transaction
+from django.db.models import Exists, OuterRef
 from django.shortcuts import get_object_or_404
 
-from delivery.models import ACTIVE_ATTEMPT_STATUSES, DeliveryAttempt, FailureReason, Role, User
+from delivery.models import (
+    ACTIVE_ATTEMPT_STATUSES,
+    AttemptStatusHistory,
+    AuditLog,
+    DeliveryAttempt,
+    FailureReason,
+    Role,
+    User,
+)
 from delivery.services.permissions import can, require
 
 # without these an administrator could not undo their own change
@@ -78,6 +87,13 @@ def set_capabilities(actor, role_id, capabilities):
     return role
 
 
+def reasons_with_usage():
+    """Old orders point to a used reason, a change would rewrite their past and the report."""
+    in_attempts = AttemptStatusHistory.objects.filter(reason=OuterRef("pk"))
+    in_orders = AuditLog.objects.filter(reason=OuterRef("pk"))
+    return FailureReason.objects.annotate(is_used=Exists(in_attempts) | Exists(in_orders))
+
+
 def create_reason(actor, name, applies_to, counts_toward_limit):
     require(actor, "reason.manage")
     return FailureReason.objects.create(
@@ -89,6 +105,9 @@ def create_reason(actor, name, applies_to, counts_toward_limit):
 def edit_reason(actor, reason_id, name, counts_toward_limit):
     require(actor, "reason.manage")
     reason = get_object_or_404(FailureReason.objects.select_for_update(), pk=reason_id)
+    # asked after the lock, so a reason chosen at this moment counts as used
+    if reasons_with_usage().get(pk=reason.pk).is_used:
+        raise AdministrationError("Причину уже выбирали, менять ее нельзя. Добавьте новую.")
     reason.name, reason.counts_toward_limit = name, counts_toward_limit
     reason.save()
     return reason

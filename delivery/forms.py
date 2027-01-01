@@ -373,8 +373,6 @@ class ReasonEditForm(forms.ModelForm):
         fields = ["name", "counts_toward_limit"]
         labels = {"counts_toward_limit": "Засчитывать в лимит"}
         help_texts = {
-            "name": "Новое название появится и в старых заявках. Для другого случая добавьте "
-            "новую причину.",
             "counts_toward_limit": "После нескольких таких попыток заявка возвращается "
             "отправителю. Только для причин вручения.",
         }
@@ -391,7 +389,6 @@ class ReasonCreateForm(ReasonEditForm):
     class Meta(ReasonEditForm.Meta):
         fields = ["name", "applies_to", "counts_toward_limit"]
         labels = ReasonEditForm.Meta.labels | {"applies_to": "Когда выбирают"}
-        help_texts = ReasonEditForm.Meta.help_texts | {"name": ""}
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

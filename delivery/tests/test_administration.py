@@ -1,13 +1,13 @@
 import threading
 
 from django.core.exceptions import PermissionDenied
-from django.db import connection, transaction
+from django.db import IntegrityError, connection, transaction
 from django.test import Client, TestCase, TransactionTestCase
 from django.urls import reverse
 
 from delivery.models import Capability, FailureReason, Role, User
 from delivery.services import administration
-from delivery.services.transitions import assign_courier
+from delivery.services.transitions import assign_courier, cancel_order, change_attempt_status
 from delivery.tests.factories import create_order, create_reason, create_user
 
 PASSWORD = "long enough 48"
@@ -250,15 +250,43 @@ class ReasonTests(AdministrationTestCase):
         self.assertEqual(self.reason.applies_to, "delivery")
         self.assertFalse(self.reason.counts_toward_limit)
 
-    def test_edit_warns_about_old_orders(self):
-        text = "появится и в старых заявках"
-        self.assertContains(self.client.get(reverse("reason_edit", args=[self.reason.pk])), text)
-        self.assertNotContains(self.client.get(reverse("reason_create")), text)
+    def check_cannot_be_changed(self, reason):
+        url = reverse("reason_edit", args=[reason.pk])
+        self.assertNotContains(self.client.get(reverse("reasons")), url)
+        response = self.client.post(url, {"name": "Другое имя"})
+        self.assertContains(response, "Причину уже выбирали")
+        before = (reason.name, reason.counts_toward_limit)
+        reason.refresh_from_db()
+        self.assertEqual((reason.name, reason.counts_toward_limit), before)
+
+    def test_reason_of_an_attempt_cannot_be_changed(self):
+        attempt = self.give_task()
+        for status in ["accepted", "picked_up", "in_transit"]:
+            change_attempt_status(self.courier, attempt.pk, status)
+        change_attempt_status(self.courier, attempt.pk, "failed", reason=self.reason)
+        self.check_cannot_be_changed(self.reason)
+
+    def test_reason_of_an_order_cannot_be_changed(self):
+        reason = create_reason("cancellation")
+        cancel_order(self.dispatcher, create_order(self.sender).pk, reason)
+        self.check_cannot_be_changed(reason)
+
+    def test_unused_reason_is_open_for_changes(self):
+        url = reverse("reason_edit", args=[self.reason.pk])
+        self.assertContains(self.client.get(reverse("reasons")), url)
 
     def test_same_name_is_refused(self):
-        data = {"name": self.reason.name, "applies_to": "pickup"}
-        form = self.client.post(reverse("reason_create"), data).context["form"]
-        self.assertEqual(list(form.errors), ["name"])
+        FailureReason.objects.create(name="Груз не готов", applies_to="pickup")
+        for name in ["Груз не готов", "груз НЕ готов", " Груз не готов "]:
+            with self.subTest(name):
+                data = {"name": name, "applies_to": "pickup"}
+                response = self.client.post(reverse("reason_create"), data)
+                self.assertContains(response, "Такая причина уже есть")
+
+    def test_database_refuses_the_same_name(self):
+        FailureReason.objects.create(name="Груз не готов", applies_to="pickup")
+        with self.assertRaisesRegex(IntegrityError, "reason_name_unique"):
+            FailureReason.objects.create(name="груз не готов", applies_to="pickup")
 
 
 class SimultaneousChangesTests(TransactionTestCase):
