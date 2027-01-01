@@ -153,6 +153,22 @@ class UserTests(AdministrationTestCase):
         with self.assertRaises(PermissionDenied):
             administration.edit_user(self.admin, self.courier.pk, "Имя", self.courier.role, False)
 
+    def test_managing_users_is_not_enough_to_become_an_administrator(self):
+        self.dispatcher.role.capabilities.add(Capability.objects.get(code="user.manage"))
+        self.client.force_login(self.dispatcher)
+        admin_role = self.admin.role_id
+        text = "Администраторов меняет только тот"
+        self.assertContains(self.create(role=admin_role), text)
+        self.assertFalse(User.objects.filter(username="new.user").exists())
+        self.assertContains(self.edit(self.courier, role=admin_role), text)
+        self.assertEqual(self.courier.role, self.role("courier"))
+        self.assertContains(self.edit(self.admin, password=PASSWORD), text)
+        self.assertTrue(self.admin.check_password("secret"))
+        self.assertContains(self.edit(self.admin, role=self.courier.role_id), text)
+        self.assertEqual(self.admin.role_id, admin_role)
+        self.assertRedirects(self.create(), reverse("users"))
+        self.assertRedirects(self.edit(self.courier, name="Другое имя"), reverse("users"))
+
     def test_role_of_a_courier_with_tasks_cannot_be_changed(self):
         self.give_task()
         response = self.edit(self.courier, role=self.sender.role_id)

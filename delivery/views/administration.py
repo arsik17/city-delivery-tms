@@ -31,9 +31,13 @@ def user_create(request):
     require(request.user, "user.manage")
     form = UserCreateForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
-        user = administration.create_user(request.user, **form.cleaned_data)
-        messages.success(request, f"{user.name}: пользователь создан")
-        return redirect("users")
+        try:
+            user = administration.create_user(request.user, **form.cleaned_data)
+        except administration.AdministrationError as error:
+            form.add_error(None, str(error))
+        else:
+            messages.success(request, f"{user.name}: пользователь создан")
+            return redirect("users")
     return _form(request, form, "Новый пользователь", "users")
 
 
