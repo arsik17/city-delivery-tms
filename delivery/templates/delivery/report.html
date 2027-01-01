@@ -61,22 +61,22 @@
 <h2>Курьеры</h2>
 <p class="muted">Заявка записана на последнего назначенного курьера. «Без курьера» это заявки, на которые диспетчер еще никого не назначил. Процент врученных посчитан от закрытых заявок.</p>
 <div class="scroll">
-<table class="numbers">
+<table class="numbers cards">
   <thead><tr><th>Курьер</th><th>Заявок</th><th>Вручено</th><th>Из них вовремя</th><th>Возвращено</th><th>Отменено</th><th>В работе</th></tr></thead>
   <tbody>
   {% for courier in page %}
     <tr>
       <td>{% if not courier.id %}<span class="muted">Без курьера</span>{% elif "attempt.reassign_bulk" in capabilities %}<a class="number" href="{% url 'courier_reassign' courier.id %}">{{ courier.name }}</a>{% else %}{{ courier.name }}{% endif %}</td>
-      <td>{% if courier.id %}{% include "delivery/_orders_link.html" with count=courier.orders %}{% else %}{{ courier.orders }}{% endif %}</td>
-      <td>{{ courier.delivered }}{% if courier.delivered %} <small>{{ courier.delivered_share }}%</small>{% endif %}</td>
-      <td>{{ courier.on_time }}{% if courier.delivered %} <small>{{ courier.on_time_share }}%</small>{% endif %}</td>
-      <td>{{ courier.returned }}</td>
-      <td>{{ courier.cancelled }}</td>
-      <td>{{ courier.open }}</td>
+      <td data-label="Заявок">{% if courier.id %}{% include "delivery/_orders_link.html" with count=courier.orders %}{% else %}{{ courier.orders }}{% endif %}</td>
+      <td data-label="Вручено">{{ courier.delivered }}{% if courier.delivered %} <small>{{ courier.delivered_share }}%</small>{% endif %}</td>
+      <td data-label="Вовремя">{{ courier.on_time }}{% if courier.delivered %} <small>{{ courier.on_time_share }}%</small>{% endif %}</td>
+      <td data-label="Возвращено">{{ courier.returned }}</td>
+      <td data-label="Отменено">{{ courier.cancelled }}</td>
+      <td data-label="В работе">{{ courier.open }}</td>
     </tr>
   {% endfor %}
   </tbody>
-  <tfoot><tr><td>Всего</td><td>{{ totals.orders }}</td><td>{{ totals.delivered }}</td><td>{{ totals.on_time }}</td><td>{{ totals.returned }}</td><td>{{ totals.cancelled }}</td><td>{{ totals.open }}</td></tr></tfoot>
+  <tfoot><tr><td>Всего</td><td data-label="Заявок">{{ totals.orders }}</td><td data-label="Вручено">{{ totals.delivered }}</td><td data-label="Вовремя">{{ totals.on_time }}</td><td data-label="Возвращено">{{ totals.returned }}</td><td data-label="Отменено">{{ totals.cancelled }}</td><td data-label="В работе">{{ totals.open }}</td></tr></tfoot>
 </table>
 </div>
 {% include "delivery/_pages.html" %}
