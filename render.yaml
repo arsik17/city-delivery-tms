@@ -10,9 +10,12 @@ services:
   - type: web
     name: city-delivery-tms
     runtime: docker
-    plan: 0.5c-512mb
+    plan: free
     region: frankfurt
     branch: main
+    # a free service has no shell, so the demo data is created at the first start;
+    # the command changes nothing when there are orders already
+    dockerCommand: sh -c "python manage.py migrate --noinput && python manage.py seed && exec gunicorn config.wsgi --threads 4"
     # a merge is not published until its checks are green
     autoDeployTrigger: checksPass
     envVars:
@@ -21,7 +24,7 @@ services:
       - key: ALLOWED_HOSTS
         value: city-delivery-tms.onrender.com
       - key: WEB_CONCURRENCY
-        value: "2"
+        value: "1"
       # asked in the dashboard when the service is created
       - key: SEED_PASSWORD
         sync: false
