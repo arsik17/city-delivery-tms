@@ -17,6 +17,9 @@
       {% if "order.view_all" in capabilities %}
       <a href="{% url 'orders' %}" {% if nav == "orders" %}aria-current="page"{% endif %}>Заявки</a>
       {% endif %}
+      {% if "order.view_own" in capabilities %}
+      <a href="{% url 'own_orders' %}" {% if nav == "own_orders" %}aria-current="page"{% endif %}>Мои заявки</a>
+      {% endif %}
       {% if "attempt.reassign_bulk" in capabilities %}
       <a href="{% url 'couriers' %}" {% if nav == "couriers" %}aria-current="page"{% endif %}>Курьеры</a>
       {% endif %}

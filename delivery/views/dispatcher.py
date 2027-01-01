@@ -1,6 +1,5 @@
-from datetime import datetime, time, timedelta
+from datetime import datetime
 from functools import wraps
-from urllib.parse import urlencode
 
 from django.contrib import messages
 from django.core.paginator import Paginator
@@ -36,9 +35,9 @@ from delivery.services.transitions import (
     cancel_order,
 )
 from delivery.views.steps import attempt_steps, last_change
+from delivery.views.windows import ready_windows
 
 PAGE_SIZE = 25
-WINDOW_HOURS = [(10, 14), (14, 18), (18, 22)]
 
 
 def order_action(view):
@@ -140,7 +139,7 @@ def order_create(request):
         order = orders.create_order(request.user, **form.cleaned_data)
         messages.success(request, f"Заявка {order.number} создана")
         return redirect("order", order.pk)
-    context = {"form": form, "windows": _windows(timezone.localtime())}
+    context = {"form": form, "windows": ready_windows(timezone.localtime())}
     return render(request, "delivery/order_form.html", context)
 
 
@@ -150,7 +149,7 @@ def order_edit(request, pk):
     form = OrderEditForm(request.POST or None, instance=order)
     if request.method == "POST" and form.is_valid():
         return _run(request, pk, "Изменения сохранены", orders.edit_order, **form.cleaned_data)
-    context = {"form": form, "order": order, "windows": _windows(timezone.localtime())}
+    context = {"form": form, "order": order, "windows": ready_windows(timezone.localtime())}
     return render(request, "delivery/order_form.html", context)
 
 
@@ -184,21 +183,6 @@ def delivery_photo(request, pk, attempt_pk):
     order = _get_order(request.user, pk)
     proof = get_object_or_404(ProofOfDelivery, attempt__order=order, attempt=attempt_pk)
     return HttpResponse(bytes(proof.photo), content_type="image/jpeg")
-
-
-def _windows(now):
-    """Usual delivery windows for one click, without those that have already ended."""
-    windows = []
-    for name, day in [("Сегодня", now.date()), ("Завтра", now.date() + timedelta(days=1))]:
-        for start, end in WINDOW_HOURS:
-            if name == "Сегодня" and now.hour >= end:
-                continue
-            values = {
-                "window_start": datetime.combine(day, time(start)).isoformat("T", "minutes"),
-                "window_end": datetime.combine(day, time(end)).isoformat("T", "minutes"),
-            }
-            windows.append((f"{name} {start} до {end}", urlencode(values)))
-    return windows
 
 
 def _chosen_tile(filters, today):

@@ -77,6 +77,7 @@ th, td { padding: 12px 16px; text-align: left; vertical-align: top; }
 th { background: var(--tint); font-size: 14px; }
 tbody tr + tr { border-top: 1px solid var(--line); }
 tbody tr:hover { background: var(--ground); cursor: pointer; }
+.plain tbody tr:hover { background: none; cursor: default; }
 .number { font-weight: 700; }
 .names { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px 20px; list-style: none; }
 .nowrap { white-space: nowrap; }

@@ -1,0 +1,37 @@
+{% extends "delivery/base.html" %}
+{% block title %}Мои заявки{% endblock %}
+{% block content %}
+<div class="head">
+  <h1>Мои заявки</h1>
+  {% if "order.create" in capabilities %}<a class="button" href="{% url 'own_order_create' %}">{% include "delivery/_icon.html" with name="plus" %}Создать заявку</a>{% endif %}
+</div>
+{% if rows %}
+<p class="muted">Всего заявок: {{ page.paginator.count }}</p>
+<div class="scroll">
+<table class="plain">
+  <thead><tr><th>Номер</th><th>Куда</th><th>Окно доставки</th><th>Груз</th><th>Доставка</th><th>Статус</th></tr></thead>
+  <tbody>
+  {% for order, steps, last in rows %}
+    <tr>
+      <td><b>{{ order.number }}</b></td>
+      <td>{{ order.delivery_address }}<small>{{ order.recipient_name }}</small></td>
+      <td class="nowrap">{{ order.window_start|date:"d.m.Y" }}<small>{{ order.window_start|date:"H:i" }} до {{ order.window_end|date:"H:i" }}</small></td>
+      <td class="nowrap">{{ order.weight_kg }} кг<small>{{ order.length_cm }} x {{ order.width_cm }} x {{ order.height_cm }} см</small></td>
+      <td class="progress">
+        {% if steps %}
+        <strong>{{ last.get_to_status_display|capfirst }}</strong> <span class="muted nowrap">{{ last.changed_at|date:"d.m H:i" }}</span>
+        {% include "delivery/_route.html" %}
+        {% if last.to_status == "failed" %}<small>{{ last.reason }}</small>{% endif %}
+        {% elif order.status == "created" %}<span class="muted">Ждет курьера</span>{% endif %}
+      </td>
+      <td><span class="status {{ order.status }}">{{ order.get_status_display }}</span></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% include "delivery/_pages.html" %}
+{% else %}
+<p class="empty">Заявок пока нет. Создайте первую, и диспетчер назначит курьера.</p>
+{% endif %}
+{% endblock %}

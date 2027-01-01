@@ -12,7 +12,7 @@ from delivery.services import orders
 from delivery.services.permissions import visible_orders
 from delivery.services.transitions import Proof, assign_courier, cancel_order, change_attempt_status
 from delivery.tests.factories import create_order, create_reason, create_user
-from delivery.views.dispatcher import _windows
+from delivery.views.windows import ready_windows
 
 NEW_ORDER = {
     "recipient_name": "Получатель",
@@ -362,11 +362,11 @@ class OrderTests(DispatcherTestCase):
 
     def test_ready_windows_fill_the_form(self):
         now = datetime.fromisoformat("2099-01-10T15:00:00+05:00")
-        labels = [label for label, _ in _windows(now)]
+        labels = [label for label, _ in ready_windows(now)]
         expected = ["Сегодня 14 до 18", "Сегодня 18 до 22"]
         expected += ["Завтра 10 до 14", "Завтра 14 до 18", "Завтра 18 до 22"]
         self.assertEqual(labels, expected)
-        window = dict(parse_qsl(_windows(now)[2][1]))
+        window = dict(parse_qsl(ready_windows(now)[2][1]))
         self.assertEqual(window["window_start"], "2099-01-11T10:00")
         data = NEW_ORDER | window | {"sender": self.sender.pk}
         self.client.post(reverse("order_create"), data)

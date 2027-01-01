@@ -32,7 +32,7 @@
       <td class="progress">
         {% if attempt %}
         <strong>{{ attempt.get_status_display|capfirst }}</strong>{% if attempt.number > 1 %} <span class="muted">попытка {{ attempt.number }}</span>{% endif %}
-        <div class="route" aria-hidden="true">{% for step in steps %}<span class="stop {{ step.state }}" data-tip="{{ step.label|capfirst }}{% if step.entry %}, {{ step.entry.changed_at|date:'d.m H:i' }}{% else %}{% endif %}"><svg><use href="{% static 'delivery/icons.svg' %}#{{ step.status }}"/></svg></span>{% endfor %}</div>
+        {% include "delivery/_route.html" %}
         <small>{{ attempt.courier }}</small>
         {% else %}<span class="muted">Курьер не назначен</span>{% endif %}
       </td>

@@ -1,7 +1,7 @@
 from django.contrib.auth.views import LoginView, LogoutView
 from django.urls import path
 
-from delivery.views import courier, dispatcher, report, supervisor
+from delivery.views import client, courier, dispatcher, report, supervisor
 from delivery.views.home import home
 
 urlpatterns = [
@@ -23,6 +23,8 @@ urlpatterns = [
     path(
         "orders/<int:pk>/photo/<int:attempt_pk>/", dispatcher.delivery_photo, name="delivery_photo"
     ),
+    path("my-orders/", client.own_order_list, name="own_orders"),
+    path("my-orders/new/", client.own_order_create, name="own_order_create"),
     path("couriers/", supervisor.courier_list, name="couriers"),
     path("couriers/<int:pk>/reassign/", supervisor.courier_reassign, name="courier_reassign"),
     path("report/", report.report, name="report"),
