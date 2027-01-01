@@ -1,10 +1,12 @@
 from django import forms
+from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator, RegexValidator
 from django.utils import timezone
 
 from delivery.models import (
     ACTIVE_ATTEMPT_STATUSES,
+    Capability,
     DeliveryAttempt,
     FailureReason,
     Order,
@@ -307,3 +309,87 @@ class FailureForm(forms.Form):
         super().__init__(*args, **kwargs)
         reasons = FailureReason.objects.filter(applies_to=failure_scope(status))
         self.fields["reason"].queryset = reasons.order_by("name")
+
+
+class UserEditForm(forms.ModelForm):
+    password = forms.CharField(
+        label="Новый пароль",
+        required=False,
+        strip=False,
+        help_text="Оставьте пустым, чтобы не менять",
+        widget=forms.PasswordInput(attrs={"autocomplete": "new-password"}),
+    )
+
+    class Meta:
+        model = User
+        fields = ["name", "role", "is_active"]
+        labels = {"is_active": "Может входить в систему"}
+        help_texts = {"is_active": "Отключенный пользователь сразу теряет доступ."}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["role"].empty_label = "Выберите роль"
+
+    def clean(self):
+        data = super().clean()
+        password = data.get("password")
+        if password:
+            username = data.get("username", self.instance.username)
+            try:
+                validate_password(password, User(username=username, name=data.get("name", "")))
+            except ValidationError as error:
+                self.add_error("password", error)
+        return data
+
+
+class UserCreateForm(UserEditForm):
+    class Meta(UserEditForm.Meta):
+        fields = ["username", "name", "role"]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["username"].validators.append(
+            RegexValidator(
+                r"^[a-z0-9._-]+$", "Только маленькие латинские буквы, цифры, точка, дефис и _"
+            )
+        )
+        password = self.fields["password"]
+        password.label, password.required = "Пароль", True
+        password.help_text = "Не короче 8 знаков, не только цифры"
+
+
+class RoleForm(forms.Form):
+    capabilities = forms.ModelMultipleChoiceField(
+        label="Что можно этой роли",
+        queryset=Capability.objects.order_by("pk"),
+        required=False,
+        widget=forms.CheckboxSelectMultiple,
+    )
+
+
+class ReasonEditForm(forms.ModelForm):
+    class Meta:
+        model = FailureReason
+        fields = ["name", "counts_toward_limit"]
+        labels = {"counts_toward_limit": "Засчитывать в лимит"}
+        help_texts = {
+            "counts_toward_limit": "После нескольких таких попыток заявка возвращается "
+            "отправителю. Только для причин вручения.",
+        }
+
+    def clean(self):
+        data = super().clean()
+        scope = data.get("applies_to", self.instance.applies_to)
+        if data.get("counts_toward_limit") and scope != ReasonScope.DELIVERY:
+            self.add_error("counts_toward_limit", "В лимит идут только причины вручения")
+        return data
+
+
+class ReasonCreateForm(ReasonEditForm):
+    class Meta(ReasonEditForm.Meta):
+        fields = ["name", "applies_to", "counts_toward_limit"]
+        labels = ReasonEditForm.Meta.labels | {"applies_to": "Когда выбирают"}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["applies_to"].choices = [("", "Выберите случай"), *ReasonScope.choices]

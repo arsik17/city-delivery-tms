@@ -1,0 +1,28 @@
+{% extends "delivery/base.html" %}
+{% block title %}Причины{% endblock %}
+{% block content %}
+<div class="head">
+  <h1>Причины</h1>
+  <a class="button" href="{% url 'reason_create' %}">{% include "delivery/_icon.html" with name="plus" %}Добавить причину</a>
+</div>
+<p class="muted">Их выбирают курьер и диспетчер, когда что-то идет не по плану. Причину, которую уже выбирали, изменить нельзя: на нее ссылаются заявки.</p>
+{% if page.object_list %}
+<div class="scroll">
+<table class="cards">
+  <thead><tr><th>Причина</th><th>Когда выбирают</th><th>Идет в лимит</th></tr></thead>
+  <tbody>
+  {% for reason in page %}
+    <tr>
+      <td>{% if reason.is_used %}{{ reason.name }}{% else %}<a class="number" href="{% url 'reason_edit' reason.pk %}">{{ reason.name }}</a>{% endif %}</td>
+      <td data-label="Когда">{{ reason.get_applies_to_display|capfirst }}</td>
+      <td data-label="В лимит">{% if reason.counts_toward_limit %}да{% else %}<span class="muted">нет</span>{% endif %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% include "delivery/_pages.html" %}
+{% else %}
+<p class="empty">Причин пока нет.</p>
+{% endif %}
+{% endblock %}

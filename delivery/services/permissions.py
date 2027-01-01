@@ -18,6 +18,17 @@ def capabilities(user):
     return set(user.role.capabilities.values_list("code", flat=True))
 
 
+def can_manage_accounts_of(user, role):
+    """Managing users is not enough for accounts that manage rights.
+
+    Otherwise anyone with that right could become an administrator.
+    """
+    if not can(user, "user.manage"):
+        return False
+    is_administrator = role.capabilities.filter(code="role.manage").exists()
+    return can(user, "role.manage") or not is_administrator
+
+
 def users_with(capability):
     return User.objects.filter(role__capabilities__code=capability).order_by("name")
 

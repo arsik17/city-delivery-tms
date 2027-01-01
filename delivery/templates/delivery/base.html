@@ -29,6 +29,15 @@
       {% if "attempt.perform" in capabilities %}
       <a href="{% url 'tasks' %}" {% if nav == "tasks" %}aria-current="page"{% endif %}>Задания</a>
       {% endif %}
+      {% if "user.manage" in capabilities %}
+      <a href="{% url 'users' %}" {% if nav == "users" %}aria-current="page"{% endif %}>Пользователи</a>
+      {% endif %}
+      {% if "role.manage" in capabilities %}
+      <a href="{% url 'roles' %}" {% if nav == "roles" %}aria-current="page"{% endif %}>Права ролей</a>
+      {% endif %}
+      {% if "reason.manage" in capabilities %}
+      <a href="{% url 'reasons' %}" {% if nav == "reasons" %}aria-current="page"{% endif %}>Причины</a>
+      {% endif %}
     </nav>
     <div class="who">
       <span>{{ user.name }}<small>{{ user.role }}</small></span>

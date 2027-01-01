@@ -1,0 +1,25 @@
+{% extends "delivery/base.html" %}
+{% block title %}Пользователи{% endblock %}
+{% block content %}
+<div class="head">
+  <h1>Пользователи</h1>
+  <a class="button" href="{% url 'user_create' %}">{% include "delivery/_icon.html" with name="plus" %}Создать пользователя</a>
+</div>
+<p class="muted">Всего пользователей: {{ page.paginator.count }}</p>
+<div class="scroll">
+<table class="cards">
+  <thead><tr><th>Имя</th><th>Логин</th><th>Роль</th><th>Доступ</th></tr></thead>
+  <tbody>
+  {% for person in page %}
+    <tr>
+      <td><a class="number" href="{% url 'user_edit' person.pk %}">{{ person.name }}</a></td>
+      <td data-label="Логин">{{ person.username }}</td>
+      <td data-label="Роль">{{ person.role }}</td>
+      <td data-label="Доступ">{% if person.is_active %}есть{% else %}<span class="problem">отключен</span>{% endif %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% include "delivery/_pages.html" %}
+{% endblock %}

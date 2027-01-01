@@ -1,12 +1,18 @@
 from django.shortcuts import redirect
 
-from delivery.services.permissions import can
+from delivery.services.permissions import capabilities
+
+FIRST_PAGES = [
+    ("attempt.perform", "tasks"),
+    ("order.view_all", "orders"),
+    ("order.view_own", "own_orders"),
+    ("user.manage", "users"),
+    ("role.manage", "roles"),
+    ("reason.manage", "reasons"),
+]
 
 
 def home(request):
     """Opens the first page of the user's work."""
-    if can(request.user, "attempt.perform"):
-        return redirect("tasks")
-    if can(request.user, "order.view_own") and not can(request.user, "order.view_all"):
-        return redirect("own_orders")
-    return redirect("orders")
+    allowed = capabilities(request.user)
+    return redirect(next((page for code, page in FIRST_PAGES if code in allowed), "orders"))
