@@ -3,5 +3,6 @@
 .env.*
 .venv
 .ruff_cache
+staticfiles
 **/__pycache__
 .DS_Store

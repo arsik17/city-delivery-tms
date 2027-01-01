@@ -23,5 +23,7 @@ jobs:
         run: docker compose run --rm web python manage.py makemigrations --check --dry-run
       - name: Production settings
         run: docker compose run --rm -e DEBUG=0 web python manage.py check --deploy --fail-level WARNING
+      - name: Production image
+        run: docker build --target prod .
       - name: Tests
         run: docker compose run --rm web python manage.py test
