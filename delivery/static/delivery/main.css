@@ -23,7 +23,7 @@ label small { display: inline; }
 .top a { color: #fff; }
 .top small { color: #d8f0f0; }
 .brand { font-size: 18px; font-weight: 700; text-decoration: none; }
-.top nav { display: flex; gap: 4px; }
+.top nav { display: flex; flex-wrap: wrap; gap: 4px; }
 .top nav a { padding: 8px 14px; border-radius: 8px; text-decoration: none; }
 .top nav a:hover, .top nav a[aria-current] { background: var(--brand-dark); }
 .who { display: flex; align-items: center; gap: 20px; margin-left: auto; line-height: 1.25; }
@@ -296,7 +296,8 @@ a.tile:hover { border-color: var(--brand); transform: translateY(-2px); }
   /* two short lines on the left, one button on the right; the name of the service leads home */
   .top { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; padding: 8px 16px; }
   .top nav:not(:has(a + a)) { display: none; }
-  .top nav { grid-column: 1 / -1; grid-row: 3; margin: 8px 0 0 -14px; }
+  .top nav { grid-column: 1 / -1; grid-row: 3; margin: 8px 0 0 -10px; }
+  .top nav a { padding-left: 10px; padding-right: 10px; }
   .brand { font-size: 17px; }
   .who { display: contents; }
   .who > span { grid-row: 2; overflow: hidden; font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
