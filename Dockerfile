@@ -15,5 +15,10 @@ USER app
 
 FROM base AS prod
 COPY . .
+# the settings do not load without these, the real values come when the container starts
+RUN SECRET_KEY=build ALLOWED_HOSTS=build POSTGRES_HOST=build POSTGRES_DB=build \
+    POSTGRES_USER=build POSTGRES_PASSWORD=build python manage.py collectstatic --noinput
 USER app
-CMD ["gunicorn", "config.wsgi", "--bind", "0.0.0.0:8000"]
+# gunicorn listens on this port, a hosting may set its own
+ENV PORT=8000
+CMD ["sh", "-c", "python manage.py migrate --noinput && exec gunicorn config.wsgi --threads 4"]
