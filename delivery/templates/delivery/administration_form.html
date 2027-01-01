@@ -1,0 +1,30 @@
+{% extends "delivery/base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+{% url back as back_url %}{% include "delivery/_back.html" with url=back_url label="К списку" %}
+<h1>{{ title }}</h1>
+<form method="post" class="order-form" data-send>
+  {% csrf_token %}
+  {% for error in form.non_field_errors %}<p class="message error">{{ error }}</p>{% endfor %}
+  <section class="panel">
+  {% for field in form %}
+    {% if field.widget_type == "checkbox" %}
+    <div class="field{% if field.errors %} invalid{% endif %}">
+      <div class="check">{{ field }}<label for="{{ field.id_for_label }}">{{ field.label }}<small>{{ field.help_text }}</small></label></div>
+      {% for error in field.errors %}<p class="error">{{ error }}</p>{% endfor %}
+    </div>
+    {% elif field.widget_type == "checkboxselectmultiple" %}
+    <fieldset class="field choices"><legend>{{ field.label }}</legend>
+      {% for option in field %}<label class="choice" for="{{ option.id_for_label }}">{{ option.tag }}{{ option.choice_label }}</label>{% endfor %}
+    </fieldset>
+    {% else %}
+    {% include "delivery/_field.html" %}
+    {% endif %}
+  {% endfor %}
+  </section>
+  <div class="actions">
+    <button>{% include "delivery/_icon.html" with name="accepted" %}Сохранить</button>
+    <a href="{{ back_url }}" data-back>Не сохранять</a>
+  </div>
+</form>
+{% endblock %}

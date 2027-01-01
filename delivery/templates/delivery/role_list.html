@@ -1,0 +1,20 @@
+{% extends "delivery/base.html" %}
+{% block title %}Права ролей{% endblock %}
+{% block content %}
+<div class="head"><h1>Права ролей</h1></div>
+<p class="muted">Изменения действуют сразу для всех пользователей роли.</p>
+<div class="scroll">
+<table class="cards">
+  <thead><tr><th>Роль</th><th>Пользователей</th><th>Что можно</th></tr></thead>
+  <tbody>
+  {% for role in roles %}
+    <tr>
+      <td><a class="number" href="{% url 'role_edit' role.pk %}">{{ role.name }}</a></td>
+      <td data-label="Людей">{{ role.active_users }}</td>
+      <td data-label="Что можно">{% for capability in role.capabilities.all %}<div>{{ capability.name }}</div>{% empty %}<span class="muted">ничего</span>{% endfor %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}
