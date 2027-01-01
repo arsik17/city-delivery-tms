@@ -1,6 +1,7 @@
 from django.contrib.auth.models import AbstractBaseUser, BaseUserManager
 from django.db import models
 from django.db.models import F, Func, Q, Value
+from django.db.models.functions import Lower
 
 
 class OrderStatus(models.TextChoices):
@@ -178,12 +179,17 @@ class DeliveryAttempt(models.Model):
 
 
 class FailureReason(models.Model):
-    name = models.CharField("название", max_length=100, unique=True)
+    name = models.CharField("название", max_length=100)
     applies_to = models.CharField("к чему относится", max_length=20, choices=ReasonScope.choices)
     counts_toward_limit = models.BooleanField("засчитывать в лимит", default=False)
 
     class Meta:
         constraints = [
+            models.UniqueConstraint(
+                Lower("name"),
+                name="reason_name_unique",
+                violation_error_message="Такая причина уже есть",
+            ),
             models.CheckConstraint(
                 name="reason_applies_to_valid",
                 condition=Q(applies_to__in=ReasonScope.values),
