@@ -14,8 +14,8 @@ services:
     region: frankfurt
     branch: main
     # a free service has no shell, so the demo data is created at the first start;
-    # the command changes nothing when there are orders already
-    dockerCommand: sh -c "python manage.py migrate --noinput && python manage.py seed && exec gunicorn config.wsgi --threads 4"
+    # a file, because render passes a quoted line of commands as the name of one command
+    dockerCommand: sh start.sh
     # a merge is not published until its checks are green
     autoDeployTrigger: checksPass
     envVars:
