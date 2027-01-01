@@ -1,0 +1,49 @@
+databases:
+  - name: city-delivery-tms-db
+    plan: free
+    region: frankfurt
+    postgresMajorVersion: "17"
+    # only the service can connect, nobody from the internet
+    ipAllowList: []
+
+services:
+  - type: web
+    name: city-delivery-tms
+    runtime: docker
+    plan: 0.5c-512mb
+    region: frankfurt
+    branch: main
+    # a merge is not published until its checks are green
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: SECRET_KEY
+        generateValue: true
+      - key: ALLOWED_HOSTS
+        value: city-delivery-tms.onrender.com
+      - key: WEB_CONCURRENCY
+        value: "2"
+      # asked in the dashboard when the service is created
+      - key: SEED_PASSWORD
+        sync: false
+      - key: SUPPORT_PHONE
+        sync: false
+      - key: POSTGRES_HOST
+        fromDatabase:
+          name: city-delivery-tms-db
+          property: host
+      - key: POSTGRES_PORT
+        fromDatabase:
+          name: city-delivery-tms-db
+          property: port
+      - key: POSTGRES_DB
+        fromDatabase:
+          name: city-delivery-tms-db
+          property: database
+      - key: POSTGRES_USER
+        fromDatabase:
+          name: city-delivery-tms-db
+          property: user
+      - key: POSTGRES_PASSWORD
+        fromDatabase:
+          name: city-delivery-tms-db
+          property: password
