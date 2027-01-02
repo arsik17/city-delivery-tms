@@ -47,6 +47,11 @@ navigator.geolocation?.watchPosition(
     document.getElementById("id_longitude").value = coords.longitude.toFixed(6);
     document.getElementById("place-text").textContent = "Место отмечено";
   },
-  (error) => console.warn("No geolocation:", error.message),
+  (error) => {
+    console.warn("No geolocation:", error.message);
+    if (error.code !== error.PERMISSION_DENIED) return;
+    document.getElementById("place-text").textContent =
+      "Телефон не дал доступ к месту. Его можно разрешить в настройках, вручить можно и без него";
+  },
   { enableHighAccuracy: true, maximumAge: 10000 },
 );
